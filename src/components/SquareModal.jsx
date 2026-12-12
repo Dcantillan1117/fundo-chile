@@ -1,4 +1,4 @@
-import { SQUARES, GROUPS, PORT_RENT, UTILITY_MULT, propertyRents, groupSquares, fmt } from '../game/board.js';
+import { SQUARES, GROUPS, PORT_RENT, UTILITY_MULT, MORTGAGE_LAPS, propertyRents, groupSquares, fmt } from '../game/board.js';
 import { unmortgageCost } from '../game/engine.js';
 
 const DESCRIPTIONS = {
@@ -75,6 +75,12 @@ export default function SquareModal({ state, me, i, act, onClose }) {
                 )}
                 {pr && pr.mortgaged && ' (hipotecada)'}
               </div>
+              {pr && pr.mortgaged && (
+                <div className="debt">
+                  Lleva {pr.laps || 0} de {MORTGAGE_LAPS} vueltas por la Salida. Si no se levanta la hipoteca antes de la vuelta{' '}
+                  {MORTGAGE_LAPS}, se remata entre los demás y el dueño recibe el 50%.
+                </div>
+              )}
             </div>
           )}
 

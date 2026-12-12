@@ -1,4 +1,4 @@
-import { SQUARES, GROUPS, PORT_RENT, propertyRents, fmt } from '../game/board.js';
+import { SQUARES, GROUPS, PORT_RENT, MORTGAGE_LAPS, propertyRents, fmt } from '../game/board.js';
 
 // Tarjeta de propiedad (título de dominio). size: "mini" para la mano, "full" para el detalle.
 export default function DeedCard({ i, pr, onClick, selected = false, className = '' }) {
@@ -27,6 +27,11 @@ export default function DeedCard({ i, pr, onClick, selected = false, className =
         <span className="dc-price">{fmt(sq.price)}</span>
       </div>
       {pr && pr.mortgaged && <div className="dc-stamp">HIPOTECADA</div>}
+      {pr && pr.mortgaged && (
+        <div className={`dc-laps ${(pr.laps || 0) >= MORTGAGE_LAPS - 1 ? 'warn' : ''}`} title="Vueltas por la Salida antes del remate">
+          Vuelta {pr.laps || 0} de {MORTGAGE_LAPS}
+        </div>
+      )}
     </button>
   );
 }

@@ -25,6 +25,11 @@ export const TOKENS = TOKEN_LIST.map((x) => x.t);
 export const AUTO_END_MS = 5000;
 export const AUCTION_MS = 12000;
 export const AUCTION_EXTEND_MS = 6000;
+// Tiempos de la animación de la jugada (los usa el motor para no cortar el turno antes de que termine).
+export const STEP_MS = 170;
+export const CARD_HOLD_MS = 2600;
+export const JUMP_MS = 600;
+export const MORTGAGE_LAPS = 3; // vueltas por la Salida antes de rematar una hipoteca
 export const COLORS = ['#d52b1e', '#1e5fd5', '#1f9d55', '#e8a317', '#8e44ad', '#16a2b8'];
 
 export const GROUPS = {

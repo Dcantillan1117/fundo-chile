@@ -12,10 +12,13 @@ Cada jugador entra desde su celular o PC con un código de sala de 4 letras. La 
 - Puertos: más puertos, más arriendo. Servicios (Luz y Agua): se cobra según los dados.
 - **Control de Carabineros** te manda al calabozo. Para salir: saca dobles, paga $50.000 o usa una tarjeta. Tres dobles seguidos también te mandan preso.
 - Puedes hipotecar propiedades, vender casas e intercambiar propiedades y plata con otros jugadores.
+- Una hipoteca dura 3 vueltas del dueño por la Salida (cuentan también las que da por tarjetas o al salir del calabozo). Si a la tercera no la levantó, la propiedad se remata entre los demás jugadores y el dueño recibe el 50% de lo que se pague.
 - Si quedas con plata negativa, tienes que hipotecar o vender, o declararte en quiebra. Las propiedades del que quiebra se **subastan** una por una, partiendo en el 50% de su valor. Gana el último que quede en pie.
+- En las subastas cada jugador puede ofrecer o **pasar**. Cuando todos los demás pasaron, la subasta se cierra al tiro.
 - Un intercambio siempre necesita algo de ambos lados (no se vale pedir a cambio de nada).
 - **Ronda de negocios:** cuando el banco ya no tiene propiedades, el jugador que no tiene ninguna zona completa debe proponer un intercambio antes de tirar los dados.
-- Si después de tirar no haces nada por 5 segundos, el turno termina solo.
+- Los botones de tirar dados y terminar turno están en el centro del tablero. Cuando alguien paga arriendo, aparece un aviso con el monto.
+- Si después de tirar (y de que termine la animación de la ficha) no haces nada por 5 segundos, el turno termina solo.
 
 ## Desarrollo local
 

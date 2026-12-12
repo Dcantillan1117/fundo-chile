@@ -126,6 +126,48 @@ function Pawns({ state, disp }) {
   });
 }
 
+const SHOW_MS = 4500; // cuánto queda a la vista la tarjeta o el aviso de arriendo
+
+function RentReveal({ rent, state }) {
+  const payer = state.players.find((p) => p.id === rent.payerId);
+  const owner = state.players.find((p) => p.id === rent.ownerId);
+  return (
+    <div className="card-reveal from-rent">
+      <div className="card-flip">
+        <div className="card-face card-back">
+          <span>💸</span>
+        </div>
+        <div className="card-face card-front">
+          <div className="card-title">💸 Arriendo pagado</div>
+          <div className="rent-amount">{fmt(rent.amount)}</div>
+          <p>
+            <b style={{ color: payer && payer.color }}>{payer ? payer.name : '¿?'}</b> le paga a{' '}
+            <b style={{ color: owner && owner.color }}>{owner ? owner.name : '¿?'}</b>
+          </p>
+          <small>por {SQUARES[rent.square].name}</small>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Muestra un aviso cuando la ficha llega a la casilla y lo esconde después de SHOW_MS.
+function useReveal(item, ready, key) {
+  const [shown, setShown] = useState(null); // { key, at }
+  const [, force] = useState(0);
+  useEffect(() => {
+    if (!item || (shown && shown.key === key)) return;
+    if (ready) setShown({ key, at: Date.now() });
+  }, [item, ready, key, shown]);
+  const visible = item && shown && shown.key === key && Date.now() - shown.at < SHOW_MS;
+  useEffect(() => {
+    if (!visible) return;
+    const id = setTimeout(() => force((n) => n + 1), SHOW_MS - (Date.now() - shown.at) + 20);
+    return () => clearTimeout(id);
+  }, [visible, shown]);
+  return !!visible;
+}
+
 function CardReveal({ card }) {
   return (
     <div className={`card-reveal from-${card.deck}`}>
@@ -143,24 +185,19 @@ function CardReveal({ card }) {
   );
 }
 
-export default function Board({ state, onSquare, disp = {}, moving = false, view3d = false }) {
+export default function Board({ state, onSquare, disp = {}, moving = false, view3d = false, controls = null }) {
   const cur = state.players[state.turn];
   const lastEvent = [...state.log].reverse().find((l) => l.k !== 'chat' && l.k !== 'turn');
 
   // La tarjeta se levanta cuando la ficha llega a la casilla de Fortuna / Cosas de Chile.
-  const [revealed, setRevealed] = useState(null);
   const card = state.lastCard && state.lastCard.rollId === state.rollId ? state.lastCard : null;
-  useEffect(() => {
-    if (!card) {
-      setRevealed(null);
-      return;
-    }
-    if (revealed === state.rollId) return;
-    const drawer = state.players.find((p) => p.id === card.playerId);
-    const there = drawer && disp[drawer.id] === card.from;
-    if (there || !moving) setRevealed(state.rollId);
-  }, [card, disp, moving, revealed, state.rollId, state.players]);
-  const showCard = card && revealed === state.rollId;
+  const cardReady = !!card && (disp[card.playerId] === card.from || !moving);
+  const showCard = useReveal(card, cardReady, card && `${state.rollId}:${card.from}:${card.text}`);
+
+  // Aviso de arriendo pagado, cuando la ficha termina de llegar a la propiedad.
+  const rent = state.lastRent && state.lastRent.rollId === state.rollId ? state.lastRent : null;
+  const rentReady = !!rent && !moving && disp[rent.payerId] === rent.square;
+  const showRent = useReveal(rent, rentReady, rent && `${state.rollId}:${rent.square}`) && !showCard;
 
   return (
     <div className={`board-stage ${view3d ? 'is3d' : ''}`}>
@@ -183,18 +220,20 @@ export default function Board({ state, onSquare, disp = {}, moving = false, view
               <b>Cosas de Chile</b>
             </div>
           </div>
+          {controls && <div className="center-controls">{controls}</div>}
           {state.status === 'playing' && cur && (
             <div className="center-turn">
               Turno de <b style={{ color: cur.color }}>{cur.name}</b>
             </div>
           )}
-          {lastEvent && !showCard && <div className="center-event">{lastEvent.m}</div>}
+          {lastEvent && !showCard && !showRent && <div className="center-event">{lastEvent.m}</div>}
         </div>
         <div className="piece-layer">
           <Buildings state={state} />
           <Pawns state={state} disp={disp} />
         </div>
-        {showCard && <CardReveal key={state.rollId} card={card} />}
+        {showCard && <CardReveal key={`c${state.rollId}`} card={card} />}
+        {showRent && <RentReveal key={`r${state.rollId}`} rent={rent} state={state} />}
       </div>
     </div>
   );

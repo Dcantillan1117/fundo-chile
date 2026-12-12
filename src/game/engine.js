@@ -5,7 +5,7 @@
 import {
   SQUARES, GROUPS, CARDS, BUYABLE, START_MONEY, SALARY, JAIL_POS, JAIL_FINE,
   TOKENS, COLORS, MAX_PLAYERS, MIN_PLAYERS, PORT_RENT, UTILITY_MULT,
-  AUTO_END_MS, AUCTION_MS, AUCTION_EXTEND_MS,
+  AUTO_END_MS, AUCTION_MS, AUCTION_EXTEND_MS, MORTGAGE_LAPS, STEP_MS, CARD_HOLD_MS, JUMP_MS,
   propertyRents, groupSquares, squaresOfType, fmt,
 } from './board.js';
 
@@ -64,7 +64,7 @@ export function createState({ code, playerId, name }) {
       cosas: shuffle(CARDS.cosas.map((_, i) => i)),
     },
     trade: null, auction: null, turnProposed: false,
-    lastCard: null, lastLanded: null, winner: null, log: [], rev: 1,
+    lastCard: null, lastLanded: null, lastRent: null, path: null, winner: null, log: [], rev: 1,
   };
   s.players.push(newPlayer(s, playerId, cleanName(name)));
   log(s, `${s.players[0].name} creó la sala ${code}.`);
@@ -153,6 +153,28 @@ function pay(s, from, to, amount) {
 function salary(s, p) {
   p.money += SALARY;
   log(s, `${p.name} pasa por la Salida y cobra ${fmt(SALARY)}.`);
+  mortgageLap(s, p);
+}
+
+// Cada vez que el dueño pasa por la Salida, sus hipotecas suman una vuelta.
+// A la tercera, si no la levantó, la propiedad se subasta entre los demás y él recibe la mitad.
+function mortgageLap(s, p) {
+  const due = [];
+  for (const i of propsOf(s, p.id)) {
+    const pr = s.props[i];
+    if (!pr.mortgaged) continue;
+    pr.laps = (pr.laps || 0) + 1;
+    if (pr.laps >= MORTGAGE_LAPS) {
+      due.push(i);
+    } else if (pr.laps === MORTGAGE_LAPS - 1) {
+      log(s, `⚠️ ${p.name}: a la hipoteca de ${SQUARES[i].name} le queda 1 vuelta. Levántala o se remata.`);
+    }
+  }
+  for (const i of due) {
+    delete s.props[i];
+    log(s, `🏦 ${p.name} no levantó la hipoteca de ${SQUARES[i].name}: se remata entre los demás.`);
+  }
+  queueAuctions(s, due.map((square) => ({ square, seller: p.id })));
 }
 
 function sendToJail(s, p) {
@@ -161,18 +183,53 @@ function sendToJail(s, p) {
   p.jailTurns = 0;
   s.doubles = 0;
   s.lastLanded = JAIL_POS;
+  addStop(s, p, { jump: true });
   log(s, `🚓 ${p.name} se va al calabozo.`);
+}
+
+// Recorrido de la jugada, para que cada navegador anime las paradas en orden
+// (dados -> casilla de tarjeta -> viaje de la tarjeta).
+function addStop(s, p, extra = {}) {
+  if (!s.path || s.path.id !== s.rollId || s.path.player !== p.id) return;
+  s.path.stops.push({ pos: p.pos, ...extra });
+}
+
+// Duración aproximada de la animación del recorrido, igual a la que hace cada navegador.
+export function pathMs(path) {
+  if (!path) return 0;
+  let ms = 0;
+  let pos = path.start;
+  path.stops.forEach((st, k) => {
+    if (st.jump) ms += JUMP_MS + STEP_MS;
+    else {
+      const fwd = (st.pos - pos + 40) % 40;
+      const n = fwd >= 37 ? 40 - fwd : fwd;
+      const ticks = fwd > 12 && fwd < 37 ? 12 + Math.ceil((n - 12) / 2) : n;
+      ms += (ticks + 1) * STEP_MS;
+    }
+    if (st.card && k < path.stops.length - 1) ms += CARD_HOLD_MS;
+    pos = st.pos;
+  });
+  return ms;
+}
+
+// Desde cuándo cuenta el fin de turno automático: después de la última acción y de la animación.
+export function autoEndFrom(s) {
+  const anim = s.path ? (s.path.at || 0) + pathMs(s.path) : 0;
+  return Math.max(s.phaseAt || 0, anim);
 }
 
 function moveBy(s, p, steps, diceSum) {
   if (steps > 0 && p.pos + steps >= 40) salary(s, p);
   p.pos = (((p.pos + steps) % 40) + 40) % 40;
+  addStop(s, p);
   land(s, p, diceSum);
 }
 
 function moveTo(s, p, to, diceSum) {
   if (to <= p.pos) salary(s, p);
   p.pos = to;
+  addStop(s, p);
   land(s, p, diceSum);
 }
 
@@ -192,6 +249,7 @@ function land(s, p, diceSum) {
       const owner = getPlayer(s, pr.owner);
       const rent = rentFor(s, p.pos, diceSum);
       pay(s, p, owner, rent);
+      s.lastRent = { rollId: s.rollId, payerId: p.id, ownerId: owner.id, square: p.pos, amount: rent };
       log(s, `${p.name} paga ${fmt(rent)} de arriendo a ${owner.name} por ${sq.name}.`);
     }
     return;
@@ -225,6 +283,7 @@ function drawCard(s, p, deckName, diceSum) {
   const card = CARDS[deckName][ci];
   if (card.kind !== 'jailFree') deck.push(ci);
   s.lastCard = { deck: deckName, text: card.text, player: p.name, playerId: p.id, from: p.pos, rollId: s.rollId };
+  if (s.path && s.path.id === s.rollId && s.path.stops.length) s.path.stops[s.path.stops.length - 1].card = true;
   log(s, `🃏 ${p.name} saca ${SQUARES.find((q) => q.deck === deckName).name}: "${card.text}"`);
   const others = active(s).filter((o) => o.id !== p.id);
   switch (card.kind) {
@@ -307,7 +366,13 @@ function replaceId(s, oldId, newId) {
     if (s.trade.from === oldId) s.trade.from = newId;
     if (s.trade.to === oldId) s.trade.to = newId;
   }
-  if (s.auction && s.auction.bidder === oldId) s.auction.bidder = newId;
+  const au = s.auction;
+  if (au) {
+    if (au.bidder === oldId) au.bidder = newId;
+    if (au.seller === oldId) au.seller = newId;
+    au.passed = au.passed.map((x) => (x === oldId ? newId : x));
+    au.queue.forEach((q) => q.seller === oldId && (q.seller = newId));
+  }
 }
 
 function ownedProp(s, p, idx) {
@@ -329,19 +394,62 @@ function cleanOffer(o) {
 const offerEmpty = (o) => !o.money && !o.props.length;
 
 // ---------- subastas ----------
-function openAuction(s, idx, queue) {
-  const sq = SQUARES[idx];
-  s.auction = {
-    square: idx, queue, bid: 0, bidder: null,
-    min: Math.ceil(sq.price * 0.5), endsAt: NOW + AUCTION_MS,
-  };
-  log(s, `🔨 Se subasta ${sq.name}. Oferta mínima: ${fmt(s.auction.min)}.`);
+// Cada subasta: { square, seller } — seller es el dueño de una hipoteca vencida (recibe 50%)
+// o null si la propiedad viene de una quiebra (todo va al banco).
+const bidders = (s, au) => active(s).filter((p) => p.id !== au.seller);
+
+function openNextAuction(s, queue) {
+  while (queue.length) {
+    const { square, seller = null } = queue.shift();
+    const sq = SQUARES[square];
+    const au = {
+      square, seller, queue, bid: 0, bidder: null, passed: [],
+      min: Math.ceil(sq.price * 0.5), endsAt: NOW + AUCTION_MS,
+    };
+    if (!bidders(s, au).length) {
+      log(s, `🔨 Nadie puede ofrecer por ${sq.name}: vuelve al banco.`);
+      continue;
+    }
+    s.auction = au;
+    log(s, `🔨 Se subasta ${sq.name}. Oferta mínima: ${fmt(au.min)}.`);
+    return;
+  }
+  s.auction = null;
 }
 
-function queueAuctions(s, squares) {
-  if (!squares.length) return;
-  if (s.auction) s.auction.queue.push(...squares);
-  else openAuction(s, squares[0], squares.slice(1));
+function queueAuctions(s, items) {
+  if (!items.length) return;
+  const list = items.map((x) => (typeof x === 'number' ? { square: x, seller: null } : x));
+  if (s.auction) s.auction.queue.push(...list);
+  else openNextAuction(s, list);
+}
+
+function closeAuctionNow(s) {
+  const au = s.auction;
+  const sq = SQUARES[au.square];
+  const winner = au.bidder && getPlayer(s, au.bidder);
+  if (winner && !winner.bankrupt && winner.money >= au.bid) {
+    winner.money -= au.bid;
+    s.props[au.square] = { owner: winner.id, houses: 0, mortgaged: false };
+    log(s, `🔨 ¡Vendida! ${winner.name} se queda con ${sq.name} por ${fmt(au.bid)}.`);
+    const seller = au.seller && getPlayer(s, au.seller);
+    if (seller && !seller.bankrupt) {
+      const share = Math.floor(au.bid / 2);
+      seller.money += share;
+      log(s, `${seller.name} recibe ${fmt(share)} (50% del remate).`);
+    }
+  } else {
+    log(s, `🔨 Nadie ofreció por ${sq.name}: vuelve al banco.`);
+  }
+  openNextAuction(s, au.queue);
+  s.phaseAt = NOW;
+}
+
+// Si todos los que pueden ofrecer ya pasaron (menos quien va ganando), se cierra al tiro.
+function maybeCloseEarly(s) {
+  const au = s.auction;
+  const waiting = bidders(s, au).filter((p) => p.id !== au.bidder && !au.passed.includes(p.id));
+  if (!waiting.length) closeAuctionNow(s);
 }
 
 // ---------- acciones ----------
@@ -406,6 +514,8 @@ const HANDLERS = {
     s.dice = [d1, d2];
     s.rollId += 1;
     s.lastCard = null;
+    s.lastRent = null;
+    s.path = { id: s.rollId, player: p.id, start: p.pos, stops: [], at: NOW };
     log(s, `🎲 ${p.name} lanza ${d1} y ${d2}${dbl ? ' (¡dobles!)' : ''}.`);
 
     if (p.inJail) {
@@ -476,7 +586,7 @@ const HANDLERS = {
     requireNoAuction(s);
     const p = currentPlayer(s);
     if (s.phase !== 'end' || p.money < 0) fail('El turno no se puede terminar solo.');
-    if (NOW < (s.phaseAt || 0) + AUTO_END_MS - 300) fail('Todavía no.');
+    if (NOW < autoEndFrom(s) + AUTO_END_MS - 300) fail('Todavía no.');
     log(s, `⏱️ Se terminó el turno de ${p.name} automáticamente.`);
     nextTurn(s);
   },
@@ -543,6 +653,7 @@ const HANDLERS = {
     if (pr.mortgaged) fail('Ya está hipotecada.');
     if (sq.type === 'property' && groupHasHouses(s, sq.group)) fail('Primero vende las casas de la zona.');
     pr.mortgaged = true;
+    pr.laps = 0;
     p.money += sq.price / 2;
     log(s, `${p.name} hipoteca ${sq.name} y recibe ${fmt(sq.price / 2)}.`);
   },
@@ -556,6 +667,7 @@ const HANDLERS = {
     const cost = unmortgageCost(sq);
     if (p.money < cost) fail('No te alcanza la plata.');
     pr.mortgaged = false;
+    delete pr.laps;
     p.money -= cost;
     log(s, `${p.name} levanta la hipoteca de ${sq.name} pagando ${fmt(cost)}.`);
   },
@@ -578,6 +690,7 @@ const HANDLERS = {
       s.auction.bid = 0;
       s.auction.bidder = null;
     }
+    if (s.auction && s.auction.seller === target.id) s.auction.seller = null;
     log(s, `💸 ${target.name} queda en quiebra.`);
     const left = active(s);
     if (left.length === 1) {
@@ -589,6 +702,7 @@ const HANDLERS = {
       return;
     }
     queueAuctions(s, owned);
+    if (s.auction) maybeCloseEarly(s);
     if (currentPlayer(s).id === target.id) nextTurn(s);
   },
 
@@ -598,6 +712,8 @@ const HANDLERS = {
     const au = s.auction;
     if (!au) fail('No hay subasta.');
     if (NOW > au.endsAt) fail('La subasta ya cerró.');
+    if (au.seller === p.id) fail('No puedes ofrecer por tu propia propiedad rematada.');
+    if (au.passed.includes(p.id)) fail('Ya pasaste en esta subasta.');
     const amount = Math.floor(Number(a.amount) || 0);
     const minimum = au.bidder ? au.bid + 1 : au.min;
     if (amount < minimum) fail(`La oferta mínima es ${fmt(minimum)}.`);
@@ -606,6 +722,20 @@ const HANDLERS = {
     au.bidder = p.id;
     au.endsAt = Math.max(au.endsAt, NOW + AUCTION_EXTEND_MS);
     log(s, `🔨 ${p.name} ofrece ${fmt(amount)} por ${SQUARES[au.square].name}.`);
+    maybeCloseEarly(s);
+  },
+
+  auctionPass(s, a) {
+    requirePlaying(s);
+    const p = requireMe(s, a);
+    const au = s.auction;
+    if (!au) fail('No hay subasta.');
+    if (au.seller === p.id) fail('Esta subasta no es para ti.');
+    if (au.bidder === p.id) fail('Vas ganando: no puedes pasar.');
+    if (au.passed.includes(p.id)) return;
+    au.passed.push(p.id);
+    log(s, `${p.name} pasa en la subasta de ${SQUARES[au.square].name}.`);
+    maybeCloseEarly(s);
   },
 
   closeAuction(s) {
@@ -613,18 +743,7 @@ const HANDLERS = {
     const au = s.auction;
     if (!au) fail('No hay subasta.');
     if (NOW < au.endsAt - 300) fail('La subasta sigue abierta.');
-    const sq = SQUARES[au.square];
-    const winner = au.bidder && getPlayer(s, au.bidder);
-    if (winner && !winner.bankrupt && winner.money >= au.bid) {
-      winner.money -= au.bid;
-      s.props[au.square] = { owner: winner.id, houses: 0, mortgaged: false };
-      log(s, `🔨 ¡Vendida! ${winner.name} se queda con ${sq.name} por ${fmt(au.bid)}.`);
-    } else {
-      log(s, `🔨 Nadie ofreció por ${sq.name}: vuelve al banco.`);
-    }
-    if (au.queue.length) openAuction(s, au.queue[0], au.queue.slice(1));
-    else s.auction = null;
-    s.phaseAt = NOW;
+    closeAuctionNow(s);
   },
 
   proposeTrade(s, a) {
@@ -656,6 +775,7 @@ const HANDLERS = {
     to.money += t.give.money - t.get.money;
     t.give.props.forEach((i) => (s.props[i].owner = to.id));
     t.get.props.forEach((i) => (s.props[i].owner = from.id));
+    [...t.give.props, ...t.get.props].forEach((i) => s.props[i].mortgaged && (s.props[i].laps = 0));
     s.trade = null;
     log(s, `✅ ${to.name} acepta el intercambio con ${from.name}.`);
   },
@@ -690,7 +810,7 @@ function validateOffer(s, p, offer) {
 export const unmortgageCost = (sq) => Math.ceil((sq.price / 2) * 1.1);
 
 // Acciones que no cuentan como "hacer algo" para el temporizador de fin de turno.
-const PASSIVE = new Set(['chat', 'autoEnd', 'closeAuction', 'join']);
+const PASSIVE = new Set(['chat', 'autoEnd', 'closeAuction', 'join', 'auctionPass']);
 
 export function reduce(prev, action) {
   NOW = Number(action.now) || Date.now();

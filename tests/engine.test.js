@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reduce, mustTradeNow } from '../src/game/engine.js';
+import { reduce, mustTradeNow, pathMs } from '../src/game/engine.js';
 import { SQUARES } from '../src/game/board.js';
 
 function apply(s, a) {
@@ -116,11 +116,11 @@ test('partidas aleatorias completas sin errores', () => {
       const act = (type, extra = {}) => reduce(s, { type, playerId: p.id, ...extra });
       let r;
       if (s.auction) {
-        const bidder = s.players.find((x) => !x.bankrupt && x.money > s.auction.min + 100);
+        const bidder = s.players.find((x) => !x.bankrupt && x.id !== s.auction.seller && x.money > s.auction.min + 100);
         if (bidder && !s.auction.bidder) {
           s = apply(s, { type: 'bid', playerId: bidder.id, amount: s.auction.min, now: s.auction.endsAt - 1000 });
         }
-        s = apply(s, { type: 'closeAuction', playerId: p.id, now: s.auction.endsAt });
+        if (s.auction) s = apply(s, { type: 'closeAuction', playerId: p.id, now: s.auction.endsAt });
         continue;
       }
       if (s.trade) s = apply(s, { type: 'rejectTrade', playerId: s.trade.to });
@@ -161,4 +161,66 @@ test('partidas aleatorias completas sin errores', () => {
       for (const pl of s.players) assert.ok(Number.isFinite(pl.money));
     }
   }
+});
+
+test('subasta: si todos pasan se cierra al tiro', () => {
+  let s = newGame(3);
+  const [a, b, c] = s.players.map((p) => p.id);
+  s.props[1] = { owner: a, houses: 0, mortgaged: false };
+  s = apply(s, { type: 'bankrupt', playerId: a, now: 1000 });
+  s = apply(s, { type: 'bid', playerId: b, amount: 30, now: 1100 });
+  assert.match(reduce(s, { type: 'auctionPass', playerId: b, now: 1150 }).error, /ganando/);
+  s = apply(s, { type: 'auctionPass', playerId: c, now: 1200 });
+  assert.equal(s.props[1].owner, b);
+  assert.equal(s.auction, null);
+});
+
+test('hipoteca: a la tercera vuelta se remata y el dueño recibe 50%', () => {
+  let s = newGame(3);
+  const [a, b, c] = s.players.map((p) => p.id);
+  s.props[1] = { owner: a, houses: 0, mortgaged: false };
+  s = apply(s, { type: 'mortgage', playerId: a, square: 1, now: 1 });
+  assert.equal(s.props[1].laps, 0);
+  s.props[1].laps = 2;
+  s.players[0].pos = 39;
+  const before = s.players[0].money;
+  s = apply(s, { type: 'roll', playerId: a, now: 2000 });
+  assert.ok(!s.props[1]);
+  assert.equal(s.auction.square, 1);
+  assert.equal(s.auction.seller, a);
+  assert.match(reduce(s, { type: 'bid', playerId: a, amount: 30, now: 2100 }).error, /propia/);
+  s = apply(s, { type: 'bid', playerId: b, amount: 100, now: 2100 });
+  s = apply(s, { type: 'auctionPass', playerId: c, now: 2200 });
+  assert.equal(s.props[1].owner, b);
+  const pa = s.players.find((p) => p.id === a);
+  assert.ok(pa.money >= before + 50, 'el dueño recibe la mitad del remate');
+});
+
+test('la jugada guarda el recorrido y el arriendo pagado', () => {
+  let s = newGame(2);
+  const [a, b] = s.players.map((p) => p.id);
+  for (let i = 1; i < 39; i++) if (SQUARES[i].price) s.props[i] = { owner: b, houses: 0, mortgaged: false };
+  s.players[0].pos = 0;
+  s = apply(s, { type: 'roll', playerId: a, now: 1000 });
+  const pa = s.players.find((p) => p.id === a);
+  assert.equal(s.path.player, a);
+  assert.equal(s.path.start, 0);
+  assert.equal(s.path.stops[s.path.stops.length - 1].pos, pa.pos);
+  if (s.props[pa.pos] && !s.lastCard) {
+    assert.equal(s.lastRent.payerId, a);
+    assert.ok(s.lastRent.amount > 0);
+  }
+});
+
+test('el fin automático espera a que termine la animación de la tarjeta', () => {
+  let s = newGame(2);
+  const a = s.players[0].id;
+  s.status = 'playing';
+  s.phase = 'end';
+  s.phaseAt = 1000;
+  s.path = { id: s.rollId, player: a, start: 4, stops: [{ pos: 7, card: true }, { pos: 24 }], at: 1000 };
+  const ms = pathMs(s.path);
+  assert.ok(ms > 2600 + 17 * 100, 'incluye la pausa de la tarjeta y el viaje');
+  assert.match(reduce(s, { type: 'autoEnd', playerId: a, now: 1000 + 5000 }).error, /Todavía/);
+  assert.ok(reduce(s, { type: 'autoEnd', playerId: a, now: 1000 + ms + 5000 }).state);
 });

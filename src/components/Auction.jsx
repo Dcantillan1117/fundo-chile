@@ -11,7 +11,12 @@ export default function Auction({ state, me, act, now }) {
   const minimum = au.bidder ? au.bid + 1 : au.min;
   const base = au.bidder ? au.bid : au.min;
   const options = au.bidder ? [base + 10, base + 50, base + 100] : [base, base + 50, base + 100];
-  const canBid = !me.bankrupt;
+  const seller = au.seller && state.players.find((p) => p.id === au.seller);
+  const passed = au.passed || [];
+  const isSeller = au.seller === me.id;
+  const iPassed = passed.includes(me.id);
+  const canBid = !me.bankrupt && !isSeller && !iPassed;
+  const waiting = state.players.filter((p) => !p.bankrupt && p.id !== au.seller && p.id !== au.bidder && !passed.includes(p.id));
 
   const bidCustom = () => {
     const lucas = Math.floor((Number(custom.replace(/\D/g, '')) || 0) / 1000);
@@ -22,7 +27,7 @@ export default function Auction({ state, me, act, now }) {
   return (
     <div className="auction">
       <div className="auction-head">
-        🔨 Subasta por quiebra
+        🔨 {seller ? `Remate de hipoteca de ${seller.name}` : 'Subasta por quiebra'}
         {au.queue.length > 0 && <small> · quedan {au.queue.length} más</small>}
       </div>
       <div className="auction-body">
@@ -42,6 +47,12 @@ export default function Auction({ state, me, act, now }) {
           <div className="muted">{Math.ceil(left / 1000)} s</div>
         </div>
       </div>
+      <div className="auction-note">
+        {seller && <>El 50% de lo que se pague se lo lleva {isSeller ? 'tú' : seller.name}. </>}
+        {isSeller && 'No puedes ofrecer por tu propia propiedad. '}
+        {iPassed && 'Pasaste en esta subasta. '}
+        {waiting.length > 0 && <>Faltan por decidir: {waiting.map((p) => p.name).join(', ')}.</>}
+      </div>
       {canBid && (
         <div className="auction-actions">
           {options.map((v) => (
@@ -59,6 +70,11 @@ export default function Auction({ state, me, act, now }) {
             />
             <button className="btn" onClick={bidCustom}>Ofrecer</button>
           </div>
+          {au.bidder !== me.id && (
+            <button className="btn pass" onClick={() => act('auctionPass')}>
+              🙅 Pasar
+            </button>
+          )}
         </div>
       )}
     </div>

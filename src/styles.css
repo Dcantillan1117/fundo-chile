@@ -291,6 +291,19 @@ input, select { font: inherit; }
 .die span.pip::after { content: ''; width: 1.1cqw; height: 1.1cqw; border-radius: 50%; background: var(--blue); }
 @keyframes roll { 0% { transform: translateY(-6cqw) rotate(-260deg) scale(0.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
 .center-turn { font-size: 2.2cqw; }
+.center-controls { display: flex; justify-content: center; min-height: 6cqw; }
+.btn.center-btn {
+  font-size: clamp(0.95rem, 2.3cqw, 1.5rem); padding: 1.2cqw 3.4cqw; border-radius: 1.4cqw;
+  box-shadow: 0 0.5cqw 0 #8f1c14, 0 1cqw 2cqw rgba(0, 0, 0, 0.3);
+  animation: btn-pop 0.35s ease-out;
+}
+/* sin transform al presionar: en 3D movería el botón y el clic caería fuera */
+.btn.center-btn:active:not(:disabled) { transform: none; filter: brightness(0.9); }
+.board .btn:active:not(:disabled) { transform: none; }
+.btn.center-btn.end { background: var(--blue); box-shadow: 0 0.5cqw 0 #071c3d, 0 1cqw 2cqw rgba(0, 0, 0, 0.3); }
+.btn.center-btn.end:hover:not(:disabled) { background: var(--blue-2); }
+.btn.center-btn small { opacity: 0.75; font-weight: 700; margin-left: 0.4em; }
+@keyframes btn-pop { 0% { transform: scale(0.7); opacity: 0; } 100% { transform: none; opacity: 1; } }
 .center-event { font-size: 1.8cqw; color: #374151; max-width: 78%; background: rgba(255, 255, 255, 0.6); padding: 0.8cqw 1.4cqw; border-radius: 1cqw; }
 
 /* capa 3D de fichas y construcciones */
@@ -330,6 +343,10 @@ input, select { font: inherit; }
 .is3d .card-reveal { transform: translateZ(8cqw) rotateX(calc(-1 * var(--tilt))); }
 .card-reveal.from-fortuna { --fx: -55%; }
 .card-reveal.from-cosas { --fx: 55%; }
+.card-reveal.from-rent { --fx: 0%; }
+.from-rent .card-back { background: repeating-linear-gradient(45deg, #2f7d3a 0 1.5cqw, #23652d 1.5cqw 3cqw); }
+.from-rent .card-front { border-top-color: #2f7d3a; }
+.rent-amount { font-size: 4.4cqw; font-weight: 900; color: #b3261e; line-height: 1; margin-bottom: 0.8cqw; }
 .card-flip {
   position: relative; width: 100%; height: 100%;
   transform-style: preserve-3d;
@@ -377,6 +394,10 @@ input, select { font: inherit; }
 .dc-body { flex: 1; display: flex; flex-direction: column; justify-content: space-around; font-size: 0.66rem; color: #374151; padding-top: 2px; }
 .dc-houses { font-size: 0.7rem; letter-spacing: -2px; }
 .dc-price { font-weight: 800; color: var(--ink); }
+.dc-laps { position: absolute; left: 4px; right: 4px; bottom: 22px; font-size: 0.58rem; font-weight: 800; color: #fff; background: var(--red); border-radius: 4px; padding: 1px 0; z-index: 2; }
+.dc-laps.warn { animation: deck-pulse 1s infinite; }
+.auction-note { padding: 0 0.9rem 0.6rem; font-size: 0.85rem; color: #374151; }
+.auction-actions .btn.pass { flex: none; }
 .deed-card.mortgaged { filter: grayscale(0.85); }
 .dc-stamp {
   position: absolute; left: 50%; top: 55%; transform: translate(-50%, -50%) rotate(-18deg);
