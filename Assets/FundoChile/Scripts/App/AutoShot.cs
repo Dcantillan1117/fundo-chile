@@ -26,7 +26,12 @@ namespace FundoChile.App
         {
             Directory.CreateDirectory(dir);
             var app = GameApp.I;
-            yield return new WaitForSeconds(2.5f);
+            yield return new WaitForSeconds(0.45f);
+            yield return Shot("0-intro-a");
+            yield return new WaitForSeconds(1.2f);
+            yield return Shot("0-intro-b");
+            while (FundoChile.UI.Intro.Playing) yield return null;
+            yield return new WaitForSeconds(1f);
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fconline") >= 0)
             {
                 app.CreateRoom("PruebaUnity");

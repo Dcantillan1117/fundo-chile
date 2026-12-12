@@ -42,6 +42,7 @@ namespace FundoChile.UI
 
             BuildToast();
             Show();
+            Intro.Show(); // "A Osito & Seon Production", encima de todo hasta que termina
         }
 
         // Elige la pantalla según el estado de la sala.
