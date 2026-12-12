@@ -215,7 +215,7 @@ namespace FundoChile.UI
             if (s.auction != null) Note(turnBox, "El juego sigue cuando termine la subasta.", Paper, Muted);
 
             bool moving = app.Board.Moving;
-            if (moving) Note(turnBox, "La ficha va avanzando…", Paper, Muted);
+            if (moving) Note(turnBox, app.Board.DiceRolling ? "Rodando los dados…" : "La ficha va avanzando…", Paper, Muted);
 
             if (myTurn && !moving && s.auction == null && s.phase == "roll")
             {
@@ -416,15 +416,15 @@ namespace FundoChile.UI
             UpdateAuction(s, me);
             UpdateReveal(s);
             // el panel muestra "la ficha va avanzando": refresca cuando cambia
-            bool moving = app.Board.Moving;
-            if (moving != lastMoving)
+            int phase = app.Board.DiceRolling ? 2 : app.Board.Moving ? 1 : 0;
+            if (phase != lastPhase)
             {
-                lastMoving = moving;
+                lastPhase = phase;
                 BuildTurnBox(s, me);
             }
         }
 
-        bool lastMoving;
+        int lastPhase;
 
         void UpdateCenter(GameState s, Player me)
         {

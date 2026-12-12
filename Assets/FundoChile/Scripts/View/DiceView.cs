@@ -11,8 +11,6 @@ namespace FundoChile.View
         readonly Quaternion[] targetRot = new Quaternion[2];
         readonly Vector3[] restPos = { new Vector3(-0.42f, SIZE / 2, 0), new Vector3(0.42f, SIZE / 2, 0.08f) };
         int shownRoll = -1;
-        float t = 1;
-        Vector3[] spin = new Vector3[2];
 
         public void Build()
         {
@@ -73,6 +71,25 @@ namespace FundoChile.View
             }
         }
 
+        // ---------- tirada ----------
+        const float DT = 1f / 120f;
+        const float HOLD = 1.0f; // tiempo para leer el resultado antes de que avance la ficha
+        readonly System.Collections.Generic.List<Vector3>[] paths = { new System.Collections.Generic.List<Vector3>(), new System.Collections.Generic.List<Vector3>() };
+        readonly System.Collections.Generic.List<float>[] bounces = { new System.Collections.Generic.List<float>(), new System.Collections.Generic.List<float>() };
+        readonly int[] nextBounce = new int[2];
+        readonly Vector3[] spinAxis = new Vector3[2];
+        readonly float[] spinTotal = new float[2];
+        float rollStart = -10, rollLength = 1;
+        TextMesh resultText, resultSub;
+        float resultAt = -10;
+        AudioSource audioSrc;
+        AudioClip clack;
+
+        // Momento (Time.time) en que termina la tirada más la pausa para leer los números.
+        public float BusyUntil { get; private set; }
+        public bool Rolling => Time.time < BusyUntil;
+        public Vector3 Center => (dice[0].position + dice[1].position) * 0.5f;
+
         public void Show(int[] values, int rollId)
         {
             if (values == null || values.Length < 2)
@@ -87,32 +104,153 @@ namespace FundoChile.View
             {
                 dice[k].gameObject.SetActive(true);
                 targetRot[k] = Quaternion.Euler(0, Random.Range(-25f, 25f), 0) * FaceUp(values[k]);
-                spin[k] = new Vector3(Random.Range(500f, 900f), Random.Range(-400f, 400f), Random.Range(500f, 900f));
             }
-            t = animate ? 0 : 1;
             if (!animate)
+            {
                 for (int k = 0; k < 2; k++)
                 {
                     dice[k].localRotation = targetRot[k];
                     dice[k].localPosition = restPos[k];
                 }
+                return;
+            }
+            rollLength = 0;
+            for (int k = 0; k < 2; k++)
+            {
+                Simulate(k);
+                rollLength = Mathf.Max(rollLength, paths[k].Count * DT);
+                spinAxis[k] = Random.onUnitSphere;
+                spinTotal[k] = Random.Range(900f, 1400f);
+                nextBounce[k] = 0;
+            }
+            rollStart = Time.time;
+            BusyUntil = rollStart + rollLength + HOLD;
+            ShowResult(values, false);
+        }
+
+        // Lanza el dado desde el borde del paño: vuela, rebota con cada vez menos fuerza y se desliza hasta parar.
+        // Después se corre toda la trayectoria para que termine justo en su lugar de descanso.
+        void Simulate(int k)
+        {
+            var path = paths[k];
+            path.Clear();
+            bounces[k].Clear();
+            var p = new Vector3(Random.Range(-0.4f, 0.4f), 1.4f + Random.Range(0, 0.3f), 0);
+            var v = new Vector3(Random.Range(-0.6f, 0.6f), 1.8f, Random.Range(3.4f, 4.0f));
+            const float g = -16f;
+            float floor = SIZE / 2;
+            int rest = 0;
+            for (int step = 0; step < 400; step++)
+            {
+                v.y += g * DT;
+                p += v * DT;
+                if (p.y < floor)
+                {
+                    p.y = floor;
+                    if (Mathf.Abs(v.y) > 0.7f)
+                    {
+                        bounces[k].Add(path.Count * DT);
+                        bounces[k].Add(Mathf.Abs(v.y));
+                        v.y = -v.y * 0.42f;
+                        v.x *= 0.65f;
+                        v.z *= 0.65f;
+                    }
+                    else
+                    {
+                        v.y = 0;
+                        v.x *= 0.9f; // roce al deslizarse
+                        v.z *= 0.9f;
+                    }
+                }
+                path.Add(p);
+                if (p.y <= floor + 0.0001f && new Vector2(v.x, v.z).magnitude < 0.05f && ++rest > 6) break;
+            }
+            var shift = restPos[k] - path[path.Count - 1];
+            shift.y = 0;
+            for (int i = 0; i < path.Count; i++) path[i] += shift;
+        }
+
+        void ShowResult(int[] values, bool visible)
+        {
+            if (resultText == null)
+            {
+                resultText = Text3D(transform, "", new Vector3(0, 0.01f, -0.95f), 0.62f, Hex("#163f80"), TextAnchor.MiddleCenter, FontStyle.Bold);
+                resultSub = Text3D(transform, "", new Vector3(0, 0.01f, -1.45f), 0.22f, Hex("#6b5e45"), TextAnchor.MiddleCenter, FontStyle.Bold);
+            }
+            int total = values[0] + values[1];
+            resultText.text = total.ToString();
+            resultSub.text = values[0] + " + " + values[1] + (values[0] == values[1] ? "  ¡dobles!" : "");
+            resultText.color = values[0] == values[1] ? Hex("#d52b1e") : Hex("#163f80");
+            resultText.gameObject.SetActive(visible);
+            resultSub.gameObject.SetActive(visible);
         }
 
         void Update()
         {
-            if (t >= 1) return;
-            t = Mathf.Min(1, t + Time.deltaTime / 0.75f);
-            for (int k = 0; k < 2; k++)
+            float e = Time.time - rollStart;
+            if (e <= rollLength + 0.05f)
             {
-                var d = dice[k];
-                float e = 1 - Mathf.Pow(1 - t, 3);
-                var start = restPos[k] + new Vector3(k == 0 ? -1.3f : 1.3f, 2.2f, -1.2f);
-                var p = Vector3.Lerp(start, restPos[k], e);
-                p.y += Mathf.Abs(Mathf.Sin(t * Mathf.PI * 2.2f)) * (1 - t) * 0.6f;
-                d.localPosition = p;
-                var spun = Quaternion.Euler(spin[k] * (1 - e));
-                d.localRotation = spun * targetRot[k];
+                float u = Mathf.Clamp01(e / rollLength);
+                for (int k = 0; k < 2; k++)
+                {
+                    var path = paths[k];
+                    int idx = Mathf.Min(path.Count - 1, Mathf.FloorToInt(e / DT));
+                    dice[k].localPosition = path[idx];
+                    // gira rápido en el aire y se va frenando hasta quedar con la cara pedida hacia arriba
+                    float mine = Mathf.Clamp01(e / (path.Count * DT));
+                    float angle = spinTotal[k] * Mathf.Pow(1 - mine, 2.2f);
+                    dice[k].localRotation = Quaternion.AngleAxis(angle, spinAxis[k]) * targetRot[k];
+                    var b = bounces[k];
+                    while (nextBounce[k] * 2 < b.Count && b[nextBounce[k] * 2] <= e)
+                    {
+                        Clack(Mathf.Clamp01(b[nextBounce[k] * 2 + 1] / 6f));
+                        nextBounce[k]++;
+                    }
+                }
+                if (u >= 1 && resultAt < rollStart)
+                {
+                    resultAt = Time.time;
+                    resultText.gameObject.SetActive(true);
+                    resultSub.gameObject.SetActive(true);
+                }
             }
+            // el resultado aparece con un saltito y se va después de unos segundos
+            if (resultText != null && resultText.gameObject.activeSelf && resultAt >= rollStart)
+            {
+                float r = Time.time - resultAt;
+                float pop = r < 0.25f ? Mathf.Lerp(0.4f, 1.15f, r / 0.25f) : r < 0.4f ? Mathf.Lerp(1.15f, 1f, (r - 0.25f) / 0.15f) : 1f;
+                resultText.transform.localScale = Vector3.one * pop;
+                if (r > 3.2f)
+                {
+                    resultText.gameObject.SetActive(false);
+                    resultSub.gameObject.SetActive(false);
+                }
+            }
+        }
+
+        // Golpe seco de dado contra la mesa, generado por código (ruido corto con un tono de madera).
+        void Clack(float strength)
+        {
+            if (audioSrc == null)
+            {
+                audioSrc = gameObject.AddComponent<AudioSource>();
+                audioSrc.playOnAwake = false;
+                audioSrc.spatialBlend = 0;
+                const int rate = 44100;
+                int n = rate * 6 / 100;
+                var data = new float[n];
+                var rnd = new System.Random(7);
+                for (int i = 0; i < n; i++)
+                {
+                    float t = i / (float)rate;
+                    float env = Mathf.Exp(-t * 90);
+                    data[i] = env * (0.55f * ((float)rnd.NextDouble() * 2 - 1) + 0.45f * Mathf.Sin(2 * Mathf.PI * 1250 * t) + 0.25f * Mathf.Sin(2 * Mathf.PI * 2700 * t));
+                }
+                clack = AudioClip.Create("dado", n, 1, rate, false);
+                clack.SetData(data, 0);
+            }
+            audioSrc.pitch = Random.Range(0.9f, 1.15f);
+            audioSrc.PlayOneShot(clack, 0.15f + 0.45f * strength);
         }
     }
 }

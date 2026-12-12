@@ -59,10 +59,16 @@ namespace FundoChile.App
                     if (s.phase == "roll")
                     {
                         app.Act("roll", null, true);
-                        if (followShots < 2)
+                        if (followShots < 1)
                         {
-                            yield return new WaitForSeconds(1.0f);
-                            yield return Shot("seguir-" + followShots++);
+                            followShots++;
+                            // secuencia completa de una jugada: dados, resultado, ficha avanzando
+                            for (int f = 0; f < 16; f++)
+                            {
+                                yield return new WaitForSeconds(0.5f);
+                                yield return Shot("jugada-" + f);
+                                Debug.Log($"[jugada] {f} dados={app.Board.DiceRolling} moviendo={app.Board.Moving} pos={app.State.Get(app.MyId).pos} visible={app.Board.DisplayedPos(app.MyId)}");
+                            }
                         }
                     }
                     else if (s.phase == "buy") app.Act(me.money >= BoardData.SQUARES[s.pending.square].Price ? "buy" : "pass", null, true);

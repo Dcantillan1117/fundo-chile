@@ -199,7 +199,13 @@ namespace FundoChile.App
                 wasMoving = moving;
 
                 // la cámara sigue a la ficha mientras avanza y vuelve a la vista general al llegar
-                if (FollowPiece && s.status == "playing" && Board.MovingPiecePos(out var piecePos))
+                if (FollowPiece && s.status == "playing" && Board.DiceRolling)
+                {
+                    // primero la cámara mira los dados rodar
+                    Cam.follow = Board.DiceCenter;
+                    followUntil = Time.unscaledTime + 1.1f;
+                }
+                else if (FollowPiece && s.status == "playing" && Board.MovingPiecePos(out var piecePos))
                 {
                     Cam.follow = piecePos;
                     followUntil = Time.unscaledTime + 1.1f;

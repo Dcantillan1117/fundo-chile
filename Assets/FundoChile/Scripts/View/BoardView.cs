@@ -311,10 +311,11 @@ namespace FundoChile.View
                 mortgageMarks[i].SetActive(pr != null && pr.mortgaged);
                 if (priceTexts[i] != null) priceTexts[i].gameObject.SetActive(pr == null);
             }
+            // primero los dados: así las fichas leen el fin de esta tirada y no el de la anterior
+            dice.Show(s.dice, s.rollId);
             SyncBuildings(s);
             SyncPieces(s);
             if (jailBars) jailBars.SetActive(true);
-            dice.Show(s.dice, s.rollId);
         }
 
         void SyncBuildings(GameState s)
@@ -403,7 +404,7 @@ namespace FundoChile.View
                     pc.pathId = s.path.id;
                     pc.queue.Clear();
                     pc.queue.AddRange(s.path.stops.Select(x => new PathStop { pos = x.pos, card = x.card, jump = x.jump }));
-                    pc.holdUntil = 0;
+                    pc.holdUntil = dice.BusyUntil; // la ficha parte cuando los dados se detienen
                 }
             }
             foreach (var id in pieces.Keys.ToList())
@@ -432,6 +433,11 @@ namespace FundoChile.View
             world = best.go.transform.position;
             return true;
         }
+
+        public const float CardHoldSeconds = 4.6f; // lo que dura la tarjeta en pantalla (ver Hud.ShowCard)
+
+        public bool DiceRolling => dice != null && dice.Rolling;
+        public Vector3 DiceCenter => dice.Center;
 
         public int DisplayedPos(string playerId) => pieces.TryGetValue(playerId, out var p) ? p.disp : -1;
 
@@ -476,7 +482,8 @@ namespace FundoChile.View
                     pc.queue.Clear();
                     continue;
                 }
-                if (now < pc.holdUntil) continue;
+                // por partes: mientras los dados están en el aire (o mostrando el resultado) ninguna ficha se mueve
+                if (dice.Rolling || now < pc.holdUntil) continue;
                 PathStop stop = pc.queue.Count > 0 ? pc.queue[0] : null;
                 int target = stop != null ? stop.pos : p.pos;
                 if (pc.disp == target)
@@ -484,7 +491,8 @@ namespace FundoChile.View
                     if (stop != null)
                     {
                         pc.queue.RemoveAt(0);
-                        if (stop.card && pc.queue.Count > 0) pc.holdUntil = now + CARD_HOLD_MS / 1000f;
+                        // espera a que la tarjeta se levante, se lea y se cierre antes de seguir viajando
+                        if (stop.card && pc.queue.Count > 0) pc.holdUntil = now + CardHoldSeconds;
                     }
                     continue;
                 }
@@ -506,7 +514,7 @@ namespace FundoChile.View
                 if (fwd == 1 || (fwd > 12 && fwd == 2)) next = target;
                 MovePiece(pc, next, false);
             }
-            Moving = state.players.Any(p => !p.bankrupt && pieces.TryGetValue(p.id, out var pc) && (pc.disp != p.pos || pc.queue.Count > 0));
+            Moving = dice.Rolling || state.players.Any(p => !p.bankrupt && pieces.TryGetValue(p.id, out var pc) && (pc.disp != p.pos || pc.queue.Count > 0));
         }
 
         void MovePiece(Piece pc, int to, bool jump)
