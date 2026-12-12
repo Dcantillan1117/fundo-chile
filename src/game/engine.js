@@ -1,0 +1,600 @@
+// Motor del juego: funciones puras. reduce(estado, acción) -> { state } | { error }.
+// El mismo motor corre en cada navegador; Firebase guarda el estado y serializa las acciones.
+
+import {
+  SQUARES, GROUPS, CARDS, BUYABLE, START_MONEY, SALARY, JAIL_POS, JAIL_FINE,
+  TOKENS, COLORS, MAX_PLAYERS, MIN_PLAYERS, PORT_RENT, UTILITY_MULT,
+  propertyRents, groupSquares, squaresOfType, fmt,
+} from './board.js';
+
+const LOG_LIMIT = 80;
+
+class GameError extends Error {}
+const fail = (msg) => {
+  throw new GameError(msg);
+};
+
+const rand = (n) => Math.floor(Math.random() * n);
+const die = () => rand(6) + 1;
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = rand(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function log(s, m, extra = {}) {
+  s.log.push({ t: Date.now(), m, ...extra });
+}
+
+function newPlayer(s, id, name) {
+  const used = new Set(s.players.map((p) => p.token));
+  const i = TOKENS.findIndex((t) => !used.has(t));
+  return {
+    id, name, token: TOKENS[i], color: COLORS[i],
+    money: START_MONEY, pos: 0, inJail: false, jailTurns: 0, jailCards: [],
+    bankrupt: false, lastCreditor: null,
+  };
+}
+
+function cleanName(name) {
+  const n = String(name || '').trim().slice(0, 16);
+  if (!n) fail('Escribe tu nombre.');
+  return n;
+}
+
+export function createState({ code, playerId, name }) {
+  const s = {
+    code, status: 'lobby', hostId: playerId, players: [], props: {},
+    turn: 0, phase: 'roll', dice: null, rollId: 0, doubles: 0, pending: null,
+    decks: {
+      fortuna: shuffle(CARDS.fortuna.map((_, i) => i)),
+      cosas: shuffle(CARDS.cosas.map((_, i) => i)),
+    },
+    trade: null, lastCard: null, lastLanded: null, winner: null, log: [], rev: 1,
+  };
+  s.players.push(newPlayer(s, playerId, cleanName(name)));
+  log(s, `${s.players[0].name} creó la sala ${code}.`);
+  return s;
+}
+
+// ---------- helpers ----------
+export const getPlayer = (s, id) => s.players.find((p) => p.id === id);
+export const currentPlayer = (s) => s.players[s.turn];
+const active = (s) => s.players.filter((p) => !p.bankrupt);
+
+function requirePlaying(s) {
+  if (s.status !== 'playing') fail('La partida no está en curso.');
+}
+function requireMe(s, a) {
+  const p = getPlayer(s, a.playerId);
+  if (!p) fail('No estás en esta sala.');
+  if (p.bankrupt) fail('Quedaste en quiebra, solo puedes mirar.');
+  return p;
+}
+function requireTurn(s, a) {
+  requirePlaying(s);
+  const p = requireMe(s, a);
+  if (currentPlayer(s).id !== p.id) fail('No es tu turno.');
+  return p;
+}
+
+export function ownsGroup(s, ownerId, group) {
+  return groupSquares(group).every((i) => s.props[i] && s.props[i].owner === ownerId);
+}
+function groupHasHouses(s, group) {
+  return groupSquares(group).some((i) => s.props[i] && s.props[i].houses > 0);
+}
+
+export function rentFor(s, idx, diceSum) {
+  const sq = SQUARES[idx];
+  const pr = s.props[idx];
+  if (!pr || pr.mortgaged) return 0;
+  if (sq.type === 'property') {
+    const rents = propertyRents(sq);
+    if (pr.houses > 0) return rents[pr.houses];
+    return rents[0] * (ownsGroup(s, pr.owner, sq.group) ? 2 : 1);
+  }
+  if (sq.type === 'port') {
+    const n = squaresOfType('port').filter((i) => s.props[i] && s.props[i].owner === pr.owner).length;
+    return PORT_RENT[n];
+  }
+  if (sq.type === 'utility') {
+    const n = squaresOfType('utility').filter((i) => s.props[i] && s.props[i].owner === pr.owner).length;
+    const sum = diceSum || (s.dice ? s.dice[0] + s.dice[1] : 7);
+    return sum * UTILITY_MULT[n];
+  }
+  return 0;
+}
+
+function pay(s, from, to, amount) {
+  from.money -= amount;
+  if (to) to.money += amount;
+  if (from.money < 0) from.lastCreditor = to ? to.id : null;
+}
+
+function salary(s, p) {
+  p.money += SALARY;
+  log(s, `${p.name} pasa por la Salida y cobra ${fmt(SALARY)}.`);
+}
+
+function sendToJail(s, p) {
+  p.pos = JAIL_POS;
+  p.inJail = true;
+  p.jailTurns = 0;
+  s.doubles = 0;
+  s.lastLanded = JAIL_POS;
+  log(s, `🚓 ${p.name} se va al calabozo.`);
+}
+
+function moveBy(s, p, steps, diceSum) {
+  if (steps > 0 && p.pos + steps >= 40) salary(s, p);
+  p.pos = (((p.pos + steps) % 40) + 40) % 40;
+  land(s, p, diceSum);
+}
+
+function moveTo(s, p, to, diceSum) {
+  if (to <= p.pos) salary(s, p);
+  p.pos = to;
+  land(s, p, diceSum);
+}
+
+function land(s, p, diceSum) {
+  const sq = SQUARES[p.pos];
+  s.lastLanded = p.pos;
+  if (BUYABLE.has(sq.type)) {
+    const pr = s.props[p.pos];
+    if (!pr) {
+      s.pending = { type: 'buy', square: p.pos };
+      log(s, `${p.name} cae en ${sq.name} (en venta por ${fmt(sq.price)}).`);
+    } else if (pr.owner === p.id) {
+      log(s, `${p.name} cae en su propia propiedad, ${sq.name}.`);
+    } else if (pr.mortgaged) {
+      log(s, `${p.name} cae en ${sq.name}, pero está hipotecada: no paga.`);
+    } else {
+      const owner = getPlayer(s, pr.owner);
+      const rent = rentFor(s, p.pos, diceSum);
+      pay(s, p, owner, rent);
+      log(s, `${p.name} paga ${fmt(rent)} de arriendo a ${owner.name} por ${sq.name}.`);
+    }
+    return;
+  }
+  switch (sq.type) {
+    case 'tax':
+      pay(s, p, null, sq.amount);
+      log(s, `${p.name} paga ${fmt(sq.amount)} de ${sq.name}.`);
+      break;
+    case 'card':
+      drawCard(s, p, sq.deck, diceSum);
+      break;
+    case 'gotojail':
+      log(s, `${p.name} cae en el ${sq.name}.`);
+      sendToJail(s, p);
+      break;
+    case 'free':
+      log(s, `${p.name} disfruta el ${sq.name}.`);
+      break;
+    case 'jail':
+      log(s, `${p.name} pasa a visitar el calabozo.`);
+      break;
+    default:
+      break;
+  }
+}
+
+function drawCard(s, p, deckName, diceSum) {
+  const deck = s.decks[deckName];
+  const ci = deck.shift();
+  const card = CARDS[deckName][ci];
+  if (card.kind !== 'jailFree') deck.push(ci);
+  s.lastCard = { deck: deckName, text: card.text, player: p.name, rollId: s.rollId };
+  log(s, `🃏 ${p.name} saca ${SQUARES.find((q) => q.deck === deckName).name}: "${card.text}"`);
+  const others = active(s).filter((o) => o.id !== p.id);
+  switch (card.kind) {
+    case 'money':
+      if (card.amount > 0) p.money += card.amount;
+      else pay(s, p, null, -card.amount);
+      break;
+    case 'moveTo':
+      moveTo(s, p, card.to, diceSum);
+      break;
+    case 'moveBy':
+      moveBy(s, p, card.steps, diceSum);
+      break;
+    case 'jail':
+      sendToJail(s, p);
+      break;
+    case 'jailFree':
+      p.jailCards.push(deckName);
+      break;
+    case 'repairs': {
+      let total = 0;
+      for (const [idx, pr] of Object.entries(s.props)) {
+        if (pr.owner !== p.id || SQUARES[idx].type !== 'property') continue;
+        total += pr.houses === 5 ? card.hotel : pr.houses * card.house;
+      }
+      pay(s, p, null, total);
+      log(s, `${p.name} paga ${fmt(total)} en reparaciones.`);
+      break;
+    }
+    case 'payEach':
+      others.forEach((o) => pay(s, p, o, card.amount));
+      break;
+    case 'collectEach':
+      others.forEach((o) => pay(s, o, p, card.amount));
+      break;
+    default:
+      break;
+  }
+}
+
+function afterMove(s, p, again) {
+  const canAgain = again && !p.inJail;
+  if (s.pending) {
+    s.pending.again = canAgain;
+    s.phase = 'buy';
+  } else {
+    s.phase = canAgain ? 'roll' : 'end';
+  }
+}
+
+function finishPending(s) {
+  const again = s.pending && s.pending.again;
+  s.pending = null;
+  s.phase = again ? 'roll' : 'end';
+}
+
+function nextTurn(s) {
+  s.doubles = 0;
+  s.pending = null;
+  if (active(s).length === 0) return;
+  let i = s.turn;
+  do {
+    i = (i + 1) % s.players.length;
+  } while (s.players[i].bankrupt);
+  s.turn = i;
+  s.phase = 'roll';
+  log(s, `Turno de ${s.players[i].name}.`, { k: 'turn' });
+}
+
+function replaceId(s, oldId, newId) {
+  for (const p of s.players) {
+    if (p.id === oldId) p.id = newId;
+    if (p.lastCreditor === oldId) p.lastCreditor = newId;
+  }
+  for (const pr of Object.values(s.props)) if (pr.owner === oldId) pr.owner = newId;
+  if (s.hostId === oldId) s.hostId = newId;
+  if (s.winner === oldId) s.winner = newId;
+  if (s.trade) {
+    if (s.trade.from === oldId) s.trade.from = newId;
+    if (s.trade.to === oldId) s.trade.to = newId;
+  }
+}
+
+function ownedProp(s, p, idx) {
+  const pr = s.props[idx];
+  if (!pr || pr.owner !== p.id) fail('Esa propiedad no es tuya.');
+  return pr;
+}
+
+function tradeable(s, idx) {
+  const sq = SQUARES[idx];
+  return sq.type !== 'property' || !groupHasHouses(s, sq.group);
+}
+
+function cleanOffer(o) {
+  const money = Math.max(0, Math.floor(Number(o && o.money) || 0));
+  const props = Array.isArray(o && o.props) ? [...new Set(o.props.map(Number))] : [];
+  return { money, props };
+}
+
+// ---------- acciones ----------
+const HANDLERS = {
+  join(s, a) {
+    if (getPlayer(s, a.playerId)) return;
+    const name = cleanName(a.name);
+    const same = s.players.find((p) => p.name.toLowerCase() === name.toLowerCase());
+    if (s.status === 'lobby') {
+      if (same) fail('Ese nombre ya está en uso en la sala.');
+      if (s.players.length >= MAX_PLAYERS) fail('La sala está llena (máximo 6).');
+      const p = newPlayer(s, a.playerId, name);
+      s.players.push(p);
+      log(s, `${p.token} ${p.name} entró a la sala.`);
+      return;
+    }
+    if (!same) fail('La partida ya empezó. Para volver, entra con el mismo nombre que usabas.');
+    replaceId(s, same.id, a.playerId);
+    log(s, `${same.name} volvió a conectarse.`);
+  },
+
+  leave(s, a) {
+    if (s.status !== 'lobby') fail('No puedes salir con la partida en curso: ríndete si quieres retirarte.');
+    const p = getPlayer(s, a.playerId);
+    if (!p) return;
+    s.players = s.players.filter((x) => x.id !== p.id);
+    if (s.hostId === p.id && s.players[0]) s.hostId = s.players[0].id;
+    log(s, `${p.name} salió de la sala.`);
+  },
+
+  start(s, a) {
+    if (s.status !== 'lobby') fail('La partida ya empezó.');
+    if (s.hostId !== a.playerId) fail('Solo quien creó la sala puede comenzar.');
+    if (s.players.length < MIN_PLAYERS) fail('Se necesitan al menos 2 jugadores.');
+    s.players = shuffle(s.players);
+    s.status = 'playing';
+    s.turn = 0;
+    s.phase = 'roll';
+    log(s, '¡Comienza la partida! El orden de turnos se sorteó.');
+    log(s, `Turno de ${s.players[0].name}.`, { k: 'turn' });
+  },
+
+  roll(s, a) {
+    const p = requireTurn(s, a);
+    if (s.phase !== 'roll') fail(s.phase === 'buy' ? 'Primero decide si compras.' : 'Ya lanzaste los dados.');
+    if (p.money < 0) fail('Tienes deudas: hipoteca o vende casas antes de seguir.');
+    const d1 = die();
+    const d2 = die();
+    const sum = d1 + d2;
+    const dbl = d1 === d2;
+    s.dice = [d1, d2];
+    s.rollId += 1;
+    s.lastCard = null;
+    log(s, `🎲 ${p.name} lanza ${d1} y ${d2}${dbl ? ' (¡dobles!)' : ''}.`);
+
+    if (p.inJail) {
+      if (dbl) {
+        p.inJail = false;
+        p.jailTurns = 0;
+        log(s, `${p.name} sale del calabozo con dobles.`);
+        moveBy(s, p, sum, sum);
+      } else {
+        p.jailTurns += 1;
+        if (p.jailTurns >= 3) {
+          pay(s, p, null, JAIL_FINE);
+          p.inJail = false;
+          p.jailTurns = 0;
+          log(s, `${p.name} cumple su condena, paga ${fmt(JAIL_FINE)} y sale.`);
+          moveBy(s, p, sum, sum);
+        } else {
+          log(s, `${p.name} sigue en el calabozo (intento ${p.jailTurns} de 3).`);
+        }
+      }
+      afterMove(s, p, false);
+      return;
+    }
+
+    if (dbl) {
+      s.doubles += 1;
+      if (s.doubles >= 3) {
+        log(s, `¡Tres dobles seguidos! Sospechoso...`);
+        sendToJail(s, p);
+        afterMove(s, p, false);
+        return;
+      }
+    }
+    moveBy(s, p, sum, sum);
+    afterMove(s, p, dbl);
+  },
+
+  buy(s, a) {
+    const p = requireTurn(s, a);
+    if (s.phase !== 'buy' || !s.pending) fail('No hay nada que comprar ahora.');
+    const sq = SQUARES[s.pending.square];
+    if (p.money < sq.price) fail('No te alcanza la plata.');
+    p.money -= sq.price;
+    s.props[s.pending.square] = { owner: p.id, houses: 0, mortgaged: false };
+    log(s, `🏷️ ${p.name} compra ${sq.name} por ${fmt(sq.price)}.`);
+    finishPending(s);
+  },
+
+  pass(s, a) {
+    const p = requireTurn(s, a);
+    if (s.phase !== 'buy' || !s.pending) fail('No hay nada que decidir ahora.');
+    log(s, `${p.name} no compra ${SQUARES[s.pending.square].name}.`);
+    finishPending(s);
+  },
+
+  endTurn(s, a) {
+    const p = requireTurn(s, a);
+    if (s.phase === 'buy') fail('Primero decide si compras.');
+    if (s.phase !== 'end') fail('Todavía te toca lanzar los dados.');
+    if (p.money < 0) fail('Tienes deudas: hipoteca, vende casas o declárate en quiebra.');
+    nextTurn(s);
+  },
+
+  payJail(s, a) {
+    const p = requireTurn(s, a);
+    if (!p.inJail || s.phase !== 'roll') fail('No estás en el calabozo.');
+    if (p.money < JAIL_FINE) fail('No te alcanza para la fianza.');
+    p.money -= JAIL_FINE;
+    p.inJail = false;
+    p.jailTurns = 0;
+    log(s, `${p.name} paga ${fmt(JAIL_FINE)} de fianza y sale del calabozo.`);
+  },
+
+  useJailCard(s, a) {
+    const p = requireTurn(s, a);
+    if (!p.inJail || s.phase !== 'roll') fail('No estás en el calabozo.');
+    if (!p.jailCards.length) fail('No tienes tarjeta para salir.');
+    const deck = p.jailCards.pop();
+    s.decks[deck].push(CARDS[deck].findIndex((c) => c.kind === 'jailFree'));
+    p.inJail = false;
+    p.jailTurns = 0;
+    log(s, `${p.name} usa su tarjeta y sale del calabozo.`);
+  },
+
+  build(s, a) {
+    requirePlaying(s);
+    const p = requireMe(s, a);
+    const pr = ownedProp(s, p, a.square);
+    const sq = SQUARES[a.square];
+    if (sq.type !== 'property') fail('Aquí no se puede construir.');
+    const group = groupSquares(sq.group);
+    if (!ownsGroup(s, p.id, sq.group)) fail(`Necesitas toda la zona ${GROUPS[sq.group].name} para construir.`);
+    if (group.some((i) => s.props[i].mortgaged)) fail('Hay propiedades hipotecadas en la zona.');
+    if (pr.houses >= 5) fail('Ya tiene edificio.');
+    const min = Math.min(...group.map((i) => s.props[i].houses));
+    if (pr.houses > min) fail('Construye parejo: primero en las otras propiedades de la zona.');
+    const cost = GROUPS[sq.group].house;
+    if (p.money < cost) fail('No te alcanza la plata.');
+    p.money -= cost;
+    pr.houses += 1;
+    log(s, `🏠 ${p.name} construye ${pr.houses === 5 ? 'un edificio' : 'una casa'} en ${sq.name}.`);
+  },
+
+  sellHouse(s, a) {
+    requirePlaying(s);
+    const p = requireMe(s, a);
+    const pr = ownedProp(s, p, a.square);
+    const sq = SQUARES[a.square];
+    if (sq.type !== 'property' || pr.houses === 0) fail('No hay casas que vender.');
+    const max = Math.max(...groupSquares(sq.group).map((i) => s.props[i].houses));
+    if (pr.houses < max) fail('Vende parejo: primero en las propiedades con más casas.');
+    const refund = GROUPS[sq.group].house / 2;
+    pr.houses -= 1;
+    p.money += refund;
+    log(s, `${p.name} vende una construcción en ${sq.name} por ${fmt(refund)}.`);
+  },
+
+  mortgage(s, a) {
+    requirePlaying(s);
+    const p = requireMe(s, a);
+    const pr = ownedProp(s, p, a.square);
+    const sq = SQUARES[a.square];
+    if (pr.mortgaged) fail('Ya está hipotecada.');
+    if (sq.type === 'property' && groupHasHouses(s, sq.group)) fail('Primero vende las casas de la zona.');
+    pr.mortgaged = true;
+    p.money += sq.price / 2;
+    log(s, `${p.name} hipoteca ${sq.name} y recibe ${fmt(sq.price / 2)}.`);
+  },
+
+  unmortgage(s, a) {
+    requirePlaying(s);
+    const p = requireMe(s, a);
+    const pr = ownedProp(s, p, a.square);
+    const sq = SQUARES[a.square];
+    if (!pr.mortgaged) fail('No está hipotecada.');
+    const cost = unmortgageCost(sq);
+    if (p.money < cost) fail('No te alcanza la plata.');
+    pr.mortgaged = false;
+    p.money -= cost;
+    log(s, `${p.name} levanta la hipoteca de ${sq.name} pagando ${fmt(cost)}.`);
+  },
+
+  bankrupt(s, a) {
+    requirePlaying(s);
+    const actor = requireMe(s, a);
+    const target = a.target ? getPlayer(s, a.target) : actor;
+    if (!target || target.bankrupt) fail('Ese jugador ya no está en juego.');
+    if (target.id !== actor.id && s.hostId !== actor.id) fail('Solo el anfitrión puede sacar a otro jugador.');
+    const creditor = target.money < 0 && target.lastCreditor ? getPlayer(s, target.lastCreditor) : null;
+    const heir = creditor && !creditor.bankrupt ? creditor : null;
+    for (const [idx, pr] of Object.entries(s.props)) {
+      if (pr.owner !== target.id) continue;
+      if (heir) {
+        pr.owner = heir.id;
+        pr.houses = 0;
+      } else delete s.props[idx];
+    }
+    if (heir && target.money > 0) heir.money += target.money;
+    for (const deck of target.jailCards) s.decks[deck].push(CARDS[deck].findIndex((c) => c.kind === 'jailFree'));
+    target.jailCards = [];
+    target.bankrupt = true;
+    target.money = 0;
+    target.inJail = false;
+    if (s.trade && (s.trade.from === target.id || s.trade.to === target.id)) s.trade = null;
+    log(s, `💸 ${target.name} queda en quiebra${heir ? ` y sus propiedades pasan a ${heir.name}` : ''}.`);
+    const left = active(s);
+    if (left.length === 1) {
+      s.status = 'ended';
+      s.winner = left[0].id;
+      s.pending = null;
+      log(s, `🏆 ¡${left[0].name} gana la partida y se queda con el fundo!`);
+      return;
+    }
+    if (currentPlayer(s).id === target.id) nextTurn(s);
+  },
+
+  proposeTrade(s, a) {
+    requirePlaying(s);
+    const p = requireMe(s, a);
+    if (s.trade) fail('Ya hay un intercambio pendiente.');
+    const to = getPlayer(s, a.to);
+    if (!to || to.bankrupt || to.id === p.id) fail('Elige otro jugador.');
+    const give = cleanOffer(a.give);
+    const get = cleanOffer(a.get);
+    if (!give.money && !get.money && !give.props.length && !get.props.length) fail('La oferta está vacía.');
+    validateOffer(s, p, give);
+    validateOffer(s, to, get);
+    s.trade = { from: p.id, to: to.id, give, get };
+    log(s, `🤝 ${p.name} le propone un intercambio a ${to.name}.`);
+  },
+
+  acceptTrade(s, a) {
+    requirePlaying(s);
+    const t = s.trade;
+    if (!t) fail('No hay intercambio pendiente.');
+    if (t.to !== a.playerId) fail('Esta oferta no es para ti.');
+    const from = getPlayer(s, t.from);
+    const to = getPlayer(s, t.to);
+    validateOffer(s, from, t.give);
+    validateOffer(s, to, t.get);
+    from.money += t.get.money - t.give.money;
+    to.money += t.give.money - t.get.money;
+    t.give.props.forEach((i) => (s.props[i].owner = to.id));
+    t.get.props.forEach((i) => (s.props[i].owner = from.id));
+    s.trade = null;
+    log(s, `✅ ${to.name} acepta el intercambio con ${from.name}.`);
+  },
+
+  rejectTrade(s, a) {
+    const t = s.trade;
+    if (!t) fail('No hay intercambio pendiente.');
+    if (t.to !== a.playerId && t.from !== a.playerId) fail('Esta oferta no es tuya.');
+    const who = getPlayer(s, a.playerId);
+    s.trade = null;
+    log(s, t.from === a.playerId ? `${who.name} retira su oferta.` : `❌ ${who.name} rechaza el intercambio.`);
+  },
+
+  chat(s, a) {
+    const p = getPlayer(s, a.playerId);
+    if (!p) fail('No estás en esta sala.');
+    const text = String(a.text || '').trim().slice(0, 200);
+    if (!text) return;
+    log(s, text, { k: 'chat', by: p.name, color: p.color });
+  },
+};
+
+function validateOffer(s, p, offer) {
+  if (p.money < offer.money) fail(`${p.name} no tiene ${fmt(offer.money)}.`);
+  for (const i of offer.props) {
+    const pr = s.props[i];
+    if (!pr || pr.owner !== p.id) fail(`${SQUARES[i] ? SQUARES[i].name : 'Esa propiedad'} ya no es de ${p.name}.`);
+    if (!tradeable(s, i)) fail(`${SQUARES[i].name} tiene casas en su zona: véndelas antes de cambiarla.`);
+  }
+}
+
+export const unmortgageCost = (sq) => Math.ceil((sq.price / 2) * 1.1);
+
+export function reduce(prev, action) {
+  try {
+    if (action.type === 'create') {
+      if (prev) return { error: 'Esa sala ya existe, intenta de nuevo.' };
+      return { state: createState(action) };
+    }
+    if (!prev) return { error: 'La sala no existe.' };
+    const handler = HANDLERS[action.type];
+    if (!handler) return { error: 'Acción desconocida.' };
+    const s = JSON.parse(JSON.stringify(prev));
+    handler(s, action);
+    s.rev = (s.rev || 0) + 1;
+    if (s.log.length > LOG_LIMIT) s.log = s.log.slice(-LOG_LIMIT);
+    return { state: s };
+  } catch (e) {
+    if (e instanceof GameError) return { error: e.message };
+    console.error(e);
+    return { error: 'Error inesperado: ' + e.message };
+  }
+}
