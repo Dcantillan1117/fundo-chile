@@ -1,16 +1,63 @@
 import { useEffect, useRef, useState } from 'react';
-import { SQUARES, GROUPS, JAIL_FINE, fmt } from '../game/board.js';
+import { SQUARES, GROUPS, JAIL_FINE, JAIL_POS, AUTO_END_MS, fmt } from '../game/board.js';
+import { mustTradeNow, propsOf } from '../game/engine.js';
 import Board from './Board.jsx';
+import Pawn from './Pawn.jsx';
+import DeedCard from './DeedCard.jsx';
+import Auction from './Auction.jsx';
 import SquareModal from './SquareModal.jsx';
 import TradeModal from './TradeModal.jsx';
 
-function offerText(state, offer) {
-  const parts = offer.props.map((i) => SQUARES[i].name);
-  if (offer.money) parts.push(fmt(offer.money));
-  return parts.length ? parts.join(', ') : 'nada';
+const STEP_MS = 170;
+
+// Posición que se dibuja de cada ficha: avanza casilla por casilla hasta la posición real.
+function useStepper(players) {
+  const [disp, setDisp] = useState(() => Object.fromEntries(players.map((p) => [p.id, p.pos])));
+  const ref = useRef(players);
+  ref.current = players;
+  useEffect(() => {
+    const id = setInterval(() => {
+      setDisp((prev) => {
+        let changed = false;
+        const next = { ...prev };
+        for (const p of ref.current) {
+          const cur = prev[p.id];
+          if (cur === p.pos) continue;
+          changed = true;
+          if (cur === undefined || p.bankrupt || (p.inJail && p.pos === JAIL_POS)) {
+            next[p.id] = p.pos; // sin animación: recién conectado, quiebra o directo al calabozo
+            continue;
+          }
+          const fwd = (p.pos - cur + 40) % 40;
+          if (fwd >= 37) next[p.id] = (cur + 39) % 40; // retrocede
+          else next[p.id] = (cur + (fwd > 12 ? 2 : 1)) % 40;
+          if (fwd === 1 || (fwd > 12 && fwd === 2)) next[p.id] = p.pos;
+        }
+        return changed ? next : prev;
+      });
+    }, STEP_MS);
+    return () => clearInterval(id);
+  }, []);
+  const moving = players.some((p) => !p.bankrupt && disp[p.id] !== undefined && disp[p.id] !== p.pos);
+  return [disp, moving];
 }
 
-function TurnPanel({ state, me, act }) {
+function useClock(now, ms = 250) {
+  const [t, setT] = useState(now());
+  useEffect(() => {
+    const id = setInterval(() => setT(now()), ms);
+    return () => clearInterval(id);
+  }, [now, ms]);
+  return t;
+}
+
+function offerText(offer) {
+  const parts = offer.props.map((i) => SQUARES[i].name);
+  if (offer.money) parts.push(fmt(offer.money));
+  return parts.join(', ');
+}
+
+function TurnPanel({ state, me, act, moving, autoLeft, onTrade }) {
   const cur = state.players[state.turn];
   const myTurn = cur && cur.id === me.id && state.status === 'playing';
 
@@ -18,7 +65,7 @@ function TurnPanel({ state, me, act }) {
     const w = state.players.find((p) => p.id === state.winner);
     return (
       <div className="panel-box winner">
-        🏆 <b>{w ? w.name : '¿?'}</b> ganó la partida.
+        🏆 <b>{w ? w.name : '¿?'}</b> ganó la partida y se quedó con el fundo.
       </div>
     );
   }
@@ -26,49 +73,71 @@ function TurnPanel({ state, me, act }) {
     return <div className="panel-box">💸 Quedaste en quiebra. Puedes seguir mirando la partida.</div>;
   }
 
+  const forced = myTurn && mustTradeNow(state, me);
+
   return (
     <div className={`panel-box turn ${myTurn ? 'mine' : ''}`}>
       <div className="turn-head">
+        <Pawn token={cur.token} color={cur.color} size={34} active />
         {myTurn ? (
           <b>¡Es tu turno!</b>
         ) : (
           <span>
-            Esperando a <b style={{ color: cur.color }}>{cur.token} {cur.name}</b>
-            {state.phase === 'buy' && state.pending && <> (decide si compra {SQUARES[state.pending.square].name})</>}
+            Turno de <b style={{ color: cur.color }}>{cur.name}</b>
+            {state.phase === 'buy' && state.pending && !moving && <> · decide si compra {SQUARES[state.pending.square].name}</>}
           </span>
         )}
       </div>
 
       {me.money < 0 && (
         <div className="debt">
-          Debes {fmt(-me.money)}. Hipoteca propiedades o vende casas (toca tus propiedades), o declárate en quiebra.
+          Debes {fmt(-me.money)}. Hipoteca propiedades o vende casas (toca tus tarjetas), o declárate en quiebra.
         </div>
       )}
 
-      {myTurn && state.phase === 'roll' && (
+      {state.auction && <p className="muted">⏸️ El juego sigue cuando termine la subasta.</p>}
+
+      {moving && <p className="muted moving">La ficha va avanzando…</p>}
+
+      {myTurn && !moving && !state.auction && state.phase === 'roll' && (
         <div className="actions">
+          {forced && (
+            <div className="forced">
+              <b>🤝 Ronda de negocios</b>
+              <span>El banco no tiene más propiedades y no tienes ninguna zona completa: propón un intercambio antes de tirar.</span>
+              <button className="btn primary" onClick={onTrade}>Proponer intercambio</button>
+            </div>
+          )}
           {me.inJail && (
             <>
               <p className="muted">Estás en el calabozo (intento {me.jailTurns + 1} de 3).</p>
-              <button className="btn" onClick={() => act('payJail')}>Pagar fianza {fmt(JAIL_FINE)}</button>
+              <button className="btn" disabled={forced} onClick={() => act('payJail')}>Pagar fianza {fmt(JAIL_FINE)}</button>
               {me.jailCards.length > 0 && (
-                <button className="btn" onClick={() => act('useJailCard')}>Usar tarjeta para salir</button>
+                <button className="btn" disabled={forced} onClick={() => act('useJailCard')}>Usar tarjeta para salir</button>
               )}
             </>
           )}
-          <button className="btn primary big" onClick={() => act('roll')}>
+          <button className="btn primary big" disabled={forced} onClick={() => act('roll')}>
             🎲 {me.inJail ? 'Tirar buscando dobles' : state.doubles > 0 ? 'Tirar otra vez (dobles)' : 'Tirar dados'}
           </button>
         </div>
       )}
 
-      {myTurn && state.phase === 'buy' && state.pending && (
-        <BuyBox state={state} me={me} act={act} />
-      )}
+      {myTurn && !moving && state.phase === 'buy' && state.pending && <BuyBox state={state} me={me} act={act} />}
 
-      {myTurn && state.phase === 'end' && (
+      {myTurn && !moving && !state.auction && state.phase === 'end' && (
         <div className="actions">
-          <button className="btn primary big" onClick={() => act('endTurn')}>Terminar turno ➡️</button>
+          <button className="btn primary big" onClick={() => act('endTurn')}>
+            Terminar turno ➡️
+          </button>
+        </div>
+      )}
+      {!moving && autoLeft !== null && (
+        <div className="auto-end">
+          <div className="timer-bar">
+            <span style={{ width: `${(autoLeft / AUTO_END_MS) * 100}%` }} />
+          </div>
+          <small>El turno termina solo en {Math.ceil(autoLeft / 1000)} s</small>
         </div>
       )}
     </div>
@@ -76,15 +145,17 @@ function TurnPanel({ state, me, act }) {
 }
 
 function BuyBox({ state, me, act }) {
-  const sq = SQUARES[state.pending.square];
-  const color = sq.type === 'property' ? GROUPS[sq.group].color : '#555';
+  const i = state.pending.square;
+  const sq = SQUARES[i];
   return (
     <div className="buy-box">
-      <div className="buy-title" style={{ background: color }}>{sq.name}</div>
-      <p>
-        Está a la venta por <b>{fmt(sq.price)}</b>. Tienes {fmt(me.money)}.
-      </p>
-      <div className="actions row">
+      <DeedCard i={i} pr={null} className="big" />
+      <div className="buy-side">
+        <p>
+          Está a la venta por <b>{fmt(sq.price)}</b>.
+          <br />
+          Tienes {fmt(me.money)}.
+        </p>
         <button className="btn primary" disabled={me.money < sq.price} onClick={() => act('buy')}>
           Comprar
         </button>
@@ -101,10 +172,14 @@ function TradeBanner({ state, me, act }) {
   const to = state.players.find((p) => p.id === t.to);
   return (
     <div className="panel-box trade-banner">
-      <b>🤝 {from.name}</b> ofrece a <b>{to.name}</b>:
+      <b>🤝 {from.name}</b> le ofrece a <b>{to.name}</b>:
       <div className="trade-lines">
-        <div>Entrega: {offerText(state, t.give)}</div>
-        <div>Pide: {offerText(state, t.get)}</div>
+        <div>
+          <span className="tl">Entrega</span> {offerText(t.give)}
+        </div>
+        <div>
+          <span className="tl">Pide</span> {offerText(t.get)}
+        </div>
       </div>
       {me.id === t.to && (
         <div className="actions row">
@@ -119,60 +194,83 @@ function TradeBanner({ state, me, act }) {
   );
 }
 
-function Players({ state, me, act, onSquare }) {
+function Players({ state, me, act, onCards }) {
   const isHost = state.hostId === me.id;
   return (
     <div className="panel-box players">
       {state.players.map((p, idx) => {
-        const owned = Object.entries(state.props)
-          .filter(([, pr]) => pr.owner === p.id)
-          .map(([i]) => Number(i))
-          .sort((a, b) => a - b);
+        const owned = propsOf(state, p.id);
         return (
           <div key={p.id} className={`player ${p.bankrupt ? 'out' : ''} ${idx === state.turn ? 'current' : ''}`}>
-            <div className="player-row">
-              <span className="token" style={{ background: p.color }}>{p.token}</span>
+            <Pawn token={p.token} color={p.color} size={36} />
+            <div className="pinfo">
               <span className="pname">
                 {p.name}
                 {p.id === me.id && <span className="tag me">tú</span>}
                 {p.inJail && ' 🚔'}
                 {p.jailCards.length > 0 && ' 🎟️'}
               </span>
-              <span className={`money ${p.money < 0 ? 'neg' : ''}`}>{p.bankrupt ? 'quiebra' : fmt(p.money)}</span>
-              {isHost && p.id !== me.id && !p.bankrupt && state.status === 'playing' && (
-                <button
-                  className="btn tiny ghost"
-                  title="Sacar del juego"
-                  onClick={() => confirm(`¿Sacar a ${p.name} de la partida? Sus propiedades vuelven al banco.`) && act('bankrupt', { target: p.id })}
-                >
-                  ✕
-                </button>
-              )}
+              <span className={`money ${p.money < 0 ? 'neg' : ''}`}>{p.bankrupt ? 'En quiebra' : fmt(p.money)}</span>
             </div>
             {owned.length > 0 && (
-              <div className="chips">
-                {owned.map((i) => {
-                  const sq = SQUARES[i];
-                  const pr = state.props[i];
-                  const bg = sq.type === 'property' ? GROUPS[sq.group].color : '#4b5563';
-                  return (
-                    <button
-                      key={i}
-                      className={`chip ${pr.mortgaged ? 'mortgaged' : ''}`}
-                      style={{ background: bg }}
-                      onClick={() => onSquare(i)}
-                      title={sq.name}
-                    >
-                      {sq.name}
-                      {pr.houses > 0 && ` ${pr.houses === 5 ? '🏢' : '🏠' + pr.houses}`}
-                    </button>
-                  );
-                })}
-              </div>
+              <button className="cards-btn" onClick={() => onCards(p.id)} title="Ver sus tarjetas">
+                <span className="mini-stack">
+                  {owned.slice(0, 3).map((i) => (
+                    <span key={i} style={{ background: SQUARES[i].type === 'property' ? GROUPS[SQUARES[i].group].color : '#334155' }} />
+                  ))}
+                </span>
+                {owned.length}
+              </button>
+            )}
+            {isHost && p.id !== me.id && !p.bankrupt && state.status === 'playing' && (
+              <button
+                className="btn tiny ghost"
+                title="Sacar del juego"
+                onClick={() =>
+                  confirm(`¿Sacar a ${p.name} de la partida? Sus propiedades se subastan.`) && act('bankrupt', { target: p.id })
+                }
+              >
+                ✕
+              </button>
             )}
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function Hand({ state, me, onSquare }) {
+  const owned = propsOf(state, me.id);
+  if (!owned.length) return null;
+  return (
+    <div className="panel-box hand-box">
+      <div className="box-title">Tus propiedades ({owned.length})</div>
+      <div className="hand">
+        {owned.map((i) => (
+          <DeedCard key={i} i={i} pr={state.props[i]} onClick={() => onSquare(i)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CardsModal({ state, playerId, onSquare, onClose }) {
+  const p = state.players.find((x) => x.id === playerId);
+  const owned = propsOf(state, playerId);
+  return (
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal cards-modal" onClick={(e) => e.stopPropagation()}>
+        <h3>
+          <Pawn token={p.token} color={p.color} size={30} /> Propiedades de {p.name}
+        </h3>
+        <div className="cards-grid">
+          {owned.map((i) => (
+            <DeedCard key={i} i={i} pr={state.props[i]} onClick={() => onSquare(i)} />
+          ))}
+        </div>
+        <button className="btn ghost close" onClick={onClose}>Cerrar</button>
+      </div>
     </div>
   );
 }
@@ -212,44 +310,95 @@ function Log({ state, act }) {
   );
 }
 
-export default function Game({ state, me, act, onExit }) {
+export default function Game({ state, me, act, onExit, now }) {
   const [selected, setSelected] = useState(null);
   const [trading, setTrading] = useState(false);
+  const [cardsOf, setCardsOf] = useState(null);
+  const [view3d, setView3d] = useState(() => localStorage.getItem('fc:3d') !== '0');
+  const [disp, moving] = useStepper(state.players);
+  const clock = useClock(now);
   const playing = state.status === 'playing' && !me.bankrupt;
+  const cur = state.players[state.turn];
+
+  // Hora (del servidor) en que la ficha terminó de moverse: el fin automático cuenta desde ahí.
+  const stoppedAt = useRef(0);
+  useEffect(() => {
+    if (!moving) stoppedAt.current = now();
+  }, [moving, now]);
+
+  // Fin de turno automático: 5 s sin hacer nada después de lanzar.
+  const autoCan = state.status === 'playing' && state.phase === 'end' && !state.auction && cur && cur.money >= 0;
+  const autoAt = autoCan ? Math.max((state.phaseAt || 0) + AUTO_END_MS, stoppedAt.current + AUTO_END_MS) : null;
+  const autoLeft = autoAt !== null && !moving ? Math.max(0, autoAt - clock) : null;
+  useEffect(() => {
+    if (autoLeft === 0) act('autoEnd', {}, { silent: true });
+  }, [autoLeft === 0, state.rev]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Cierre de subasta cuando se acaba el tiempo (lo pide cualquier navegador).
+  const auctionOver = state.auction && clock >= state.auction.endsAt;
+  useEffect(() => {
+    if (auctionOver) act('closeAuction', {}, { silent: true });
+  }, [auctionOver, state.rev]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggle3d = () => {
+    localStorage.setItem('fc:3d', view3d ? '0' : '1');
+    setView3d(!view3d);
+  };
 
   return (
-    <div className="game">
-      <Board state={state} onSquare={setSelected} />
-      <aside className="panel">
-        <div className="panel-top">
-          <span className="room-pill">Sala {state.code}</span>
-          <span className="my-money">
-            {me.token} {fmt(me.money)}
-          </span>
-        </div>
-        <TurnPanel state={state} me={me} act={act} />
-        <TradeBanner state={state} me={me} act={act} />
-        <Players state={state} me={me} act={act} onSquare={setSelected} />
-        {playing && (
-          <div className="actions row">
-            <button className="btn" disabled={!!state.trade} onClick={() => setTrading(true)}>🤝 Proponer intercambio</button>
-            <button
-              className="btn ghost danger"
-              onClick={() => confirm('¿Seguro que te declaras en quiebra? Quedarás fuera de la partida.') && act('bankrupt')}
-            >
-              Rendirse
-            </button>
-          </div>
-        )}
-        {state.status === 'ended' && (
-          <button className="btn" onClick={onExit}>Volver al inicio</button>
-        )}
-        <Log state={state} act={act} />
-      </aside>
+    <div className="game-shell">
+      <header className="topbar">
+        <div className="brand">🗿 Fundo <span>Chile</span></div>
+        <span className="room-pill">Sala {state.code}</span>
+        <button className="btn view-btn" onClick={toggle3d}>{view3d ? '🗺️ Vista 2D' : '🧊 Vista 3D'}</button>
+        <span className="my-money">
+          <Pawn token={me.token} color={me.color} size={30} /> {fmt(me.money)}
+        </span>
+      </header>
+      <div className="game">
+        <main className="board-col">
+          <Board state={state} onSquare={setSelected} disp={disp} moving={moving} view3d={view3d} />
+          {state.auction && <Auction state={state} me={me} act={act} now={clock} />}
+        </main>
+        <aside className="panel">
+          <TurnPanel state={state} me={me} act={act} moving={moving} autoLeft={autoLeft} onTrade={() => setTrading(true)} />
+          <TradeBanner state={state} me={me} act={act} />
+          <Players state={state} me={me} act={act} onCards={setCardsOf} />
+          <Hand state={state} me={me} onSquare={setSelected} />
+          {playing && (
+            <div className="actions row">
+              <button className="btn" disabled={!!state.trade} onClick={() => setTrading(true)}>🤝 Proponer intercambio</button>
+              <button
+                className="btn ghost danger"
+                onClick={() => confirm('¿Seguro que te declaras en quiebra? Quedarás fuera y tus propiedades se subastan.') && act('bankrupt')}
+              >
+                Rendirse
+              </button>
+            </div>
+          )}
+          {state.status === 'ended' && (
+            <button className="btn" onClick={onExit}>Volver al inicio</button>
+          )}
+          <Log state={state} act={act} />
+        </aside>
+      </div>
       {selected !== null && (
         <SquareModal state={state} me={me} i={selected} act={act} onClose={() => setSelected(null)} />
       )}
-      {trading && <TradeModal state={state} me={me} act={act} onClose={() => setTrading(false)} />}
+      {cardsOf && (
+        <CardsModal
+          state={state}
+          playerId={cardsOf}
+          onSquare={(i) => {
+            setCardsOf(null);
+            setSelected(i);
+          }}
+          onClose={() => setCardsOf(null)}
+        />
+      )}
+      {trading && (
+        <TradeModal state={state} me={me} act={act} forced={mustTradeNow(state, me)} onClose={() => setTrading(false)} />
+      )}
     </div>
   );
 }

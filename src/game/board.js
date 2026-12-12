@@ -7,7 +7,24 @@ export const JAIL_FINE = 50;
 export const MAX_PLAYERS = 6;
 export const MIN_PLAYERS = 2;
 
-export const TOKENS = ['🗿', '🐧', '🦙', '🥟', '🌶️', '🚌'];
+export const TOKEN_LIST = [
+  { t: '🗿', name: 'Moai' },
+  { t: '🐧', name: 'Pingüino' },
+  { t: '🦙', name: 'Llama' },
+  { t: '🥟', name: 'Empanada' },
+  { t: '🌶️', name: 'Ají' },
+  { t: '🚌', name: 'Micro' },
+  { t: '🐴', name: 'Caballo' },
+  { t: '🌋', name: 'Volcán' },
+  { t: '⛵', name: 'Velero' },
+  { t: '🎸', name: 'Guitarra' },
+  { t: '🍇', name: 'Uva' },
+  { t: '🦅', name: 'Cóndor' },
+];
+export const TOKENS = TOKEN_LIST.map((x) => x.t);
+export const AUTO_END_MS = 5000;
+export const AUCTION_MS = 12000;
+export const AUCTION_EXTEND_MS = 6000;
 export const COLORS = ['#d52b1e', '#1e5fd5', '#1f9d55', '#e8a317', '#8e44ad', '#16a2b8'];
 
 export const GROUPS = {

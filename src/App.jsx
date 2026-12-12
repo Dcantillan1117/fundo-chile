@@ -53,9 +53,9 @@ export default function App() {
   };
 
   const act = useCallback(
-    async (type, extra = {}) => {
-      const r = await backend.dispatch(room, { type, playerId: pid, ...extra });
-      if (r.error) showToast(r.error);
+    async (type, extra = {}, { silent = false } = {}) => {
+      const r = await backend.dispatch(room, { type, playerId: pid, now: backend.now(), ...extra });
+      if (r.error && !silent) showToast(r.error);
       return r;
     },
     [room, showToast],
@@ -97,7 +97,7 @@ export default function App() {
   } else if (state.status === 'lobby') {
     screen = <Lobby state={state} me={me} mode={backend.mode} act={act} onExit={exit} />;
   } else {
-    screen = <Game state={state} me={me} act={act} onExit={exit} />;
+    screen = <Game state={state} me={me} act={act} onExit={exit} now={backend.now} />;
   }
 
   return (

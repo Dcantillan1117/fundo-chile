@@ -1,34 +1,25 @@
 import { useState } from 'react';
-import { SQUARES, GROUPS, fmt } from '../game/board.js';
+import { fmt } from '../game/board.js';
+import { propsOf } from '../game/engine.js';
+import DeedCard from './DeedCard.jsx';
 
 function PropPicker({ state, ownerId, selected, onToggle }) {
-  const owned = Object.entries(state.props)
-    .filter(([, pr]) => pr.owner === ownerId)
-    .map(([i]) => Number(i))
-    .sort((a, b) => a - b);
+  const owned = propsOf(state, ownerId);
   if (!owned.length) return <p className="muted">Sin propiedades.</p>;
   return (
     <div className="picker">
-      {owned.map((i) => {
-        const sq = SQUARES[i];
-        const pr = state.props[i];
-        return (
-          <label key={i} className="pick">
-            <input type="checkbox" checked={selected.includes(i)} onChange={() => onToggle(i)} />
-            <span className="dot" style={{ background: sq.type === 'property' ? GROUPS[sq.group].color : '#4b5563' }} />
-            {sq.name}
-            {pr.mortgaged && <small> (hip.)</small>}
-            {pr.houses > 0 && <small> 🏠{pr.houses}</small>}
-          </label>
-        );
-      })}
+      {owned.map((i) => (
+        <DeedCard key={i} i={i} pr={state.props[i]} selected={selected.includes(i)} onClick={() => onToggle(i)} className="small" />
+      ))}
     </div>
   );
 }
 
 const toggle = (arr, i) => (arr.includes(i) ? arr.filter((x) => x !== i) : [...arr, i]);
+// El usuario escribe pesos; internamente usamos lucas (miles).
+const lucas = (v) => Math.floor((Number(String(v).replace(/\D/g, '')) || 0) / 1000);
 
-export default function TradeModal({ state, me, act, onClose }) {
+export default function TradeModal({ state, me, act, onClose, forced = false }) {
   const others = state.players.filter((p) => p.id !== me.id && !p.bankrupt);
   const [to, setTo] = useState(others[0] ? others[0].id : '');
   const [giveProps, setGiveProps] = useState([]);
@@ -37,8 +28,8 @@ export default function TradeModal({ state, me, act, onClose }) {
   const [getMoney, setGetMoney] = useState('');
   const other = state.players.find((p) => p.id === to);
 
-  // El usuario escribe pesos; internamente usamos lucas (miles).
-  const lucas = (v) => Math.floor((Number(String(v).replace(/\D/g, '')) || 0) / 1000);
+  const giveEmpty = !giveProps.length && !lucas(giveMoney);
+  const getEmpty = !getProps.length && !lucas(getMoney);
 
   const submit = async () => {
     const r = await act('proposeTrade', {
@@ -53,6 +44,11 @@ export default function TradeModal({ state, me, act, onClose }) {
     <div className="modal-bg" onClick={onClose}>
       <div className="modal trade" onClick={(e) => e.stopPropagation()}>
         <h3>🤝 Proponer intercambio</h3>
+        {forced && (
+          <p className="hint">
+            Ronda de negocios: el banco ya no tiene propiedades y no tienes ninguna zona completa. Propón un intercambio para poder tirar los dados.
+          </p>
+        )}
         <label>Con quién</label>
         <select
           value={to}
@@ -79,8 +75,11 @@ export default function TradeModal({ state, me, act, onClose }) {
             <input inputMode="numeric" placeholder="Plata en pesos, ej: 50000" value={getMoney} onChange={(e) => setGetMoney(e.target.value)} />
           </div>
         </div>
+        {(giveEmpty || getEmpty) && (
+          <p className="muted">Los dos lados tienen que entregar algo (propiedades o plata).</p>
+        )}
         <div className="actions row">
-          <button className="btn primary" disabled={!to} onClick={submit}>Enviar oferta</button>
+          <button className="btn primary" disabled={!to || giveEmpty || getEmpty} onClick={submit}>Enviar oferta</button>
           <button className="btn ghost" onClick={onClose}>Cancelar</button>
         </div>
       </div>

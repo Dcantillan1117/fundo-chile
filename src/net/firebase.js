@@ -8,8 +8,15 @@ export function createFirebaseBackend(config) {
   const app = initializeApp(config);
   const db = getDatabase(app);
 
+  // Diferencia entre el reloj de este equipo y el de Firebase, para que todos cuenten igual el tiempo.
+  let offset = 0;
+  onValue(ref(db, '.info/serverTimeOffset'), (snap) => {
+    offset = Number(snap.val()) || 0;
+  });
+
   return {
     mode: 'firebase',
+    now: () => Date.now() + offset,
 
     subscribe(code, cb) {
       return onValue(

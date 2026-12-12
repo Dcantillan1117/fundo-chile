@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reduce } from '../src/game/engine.js';
+import { reduce, mustTradeNow } from '../src/game/engine.js';
 import { SQUARES } from '../src/game/board.js';
 
 function apply(s, a) {
@@ -58,13 +58,84 @@ test('intercambio de propiedad por plata', () => {
   assert.equal(s.players.find((p) => p.id === a).money, 2000);
 });
 
+test('no se permite pedir algo a cambio de nada', () => {
+  let s = newGame(2);
+  const [a, b] = s.players.map((p) => p.id);
+  s.props[39] = { owner: b, houses: 0, mortgaged: false };
+  const r = reduce(s, { type: 'proposeTrade', playerId: a, to: b, give: { money: 0, props: [] }, get: { money: 0, props: [39] } });
+  assert.match(r.error, /ambos lados/);
+});
+
+test('quiebra: las propiedades se subastan desde el 50%', () => {
+  let s = newGame(3);
+  const [a, b, c] = s.players.map((p) => p.id);
+  s.props[39] = { owner: a, houses: 2, mortgaged: false };
+  s.props[1] = { owner: a, houses: 0, mortgaged: false };
+  s = apply(s, { type: 'bankrupt', playerId: a, now: 1000 });
+  assert.equal(s.auction.square, 1);
+  assert.equal(s.auction.min, 30);
+  assert.match(reduce(s, { type: 'bid', playerId: b, amount: 20, now: 1100 }).error, /mínima/);
+  s = apply(s, { type: 'bid', playerId: b, amount: 30, now: 1100 });
+  s = apply(s, { type: 'bid', playerId: c, amount: 45, now: 1200 });
+  assert.match(reduce(s, { type: 'closeAuction', playerId: b, now: 2000 }).error, /sigue abierta/);
+  s = apply(s, { type: 'closeAuction', playerId: b, now: s.auction.endsAt });
+  assert.equal(s.props[1].owner, c);
+  assert.equal(s.auction.square, 39);
+  s = apply(s, { type: 'closeAuction', playerId: b, now: s.auction.endsAt });
+  assert.equal(s.props[39], undefined);
+  assert.equal(s.auction, null);
+});
+
+test('fin de turno automático después de 5 segundos', () => {
+  let s = newGame(2);
+  s.phase = 'end';
+  s.phaseAt = 10000;
+  const other = s.players[1].id;
+  assert.ok(reduce(s, { type: 'autoEnd', playerId: other, now: 12000 }).error);
+  s = apply(s, { type: 'autoEnd', playerId: other, now: 15000 });
+  assert.equal(s.turn, 1);
+});
+
+test('ronda obligatoria: sin zonas y banco vacío hay que proponer antes de tirar', () => {
+  let s = newGame(2);
+  const [a, b] = s.players.map((p) => p.id);
+  let k = 0;
+  SQUARES.forEach((sq, i) => {
+    if (['property', 'port', 'utility'].includes(sq.type)) s.props[i] = { owner: k++ % 2 ? a : b, houses: 0, mortgaged: false };
+  });
+  assert.match(reduce(s, { type: 'roll', playerId: a }).error, /Ronda de negocios/);
+  s = apply(s, { type: 'proposeTrade', playerId: a, to: b, give: { money: 10, props: [] }, get: { money: 0, props: [1] } });
+  assert.ok(!reduce(s, { type: 'roll', playerId: a }).error);
+});
+
 test('partidas aleatorias completas sin errores', () => {
   for (let g = 0; g < 30; g++) {
     let s = newGame(2 + (g % 5));
-    for (let step = 0; step < 4000 && s.status === 'playing'; step++) {
+    for (let step = 0; step < 5000 && s.status === 'playing'; step++) {
       const p = s.players[s.turn];
       const act = (type, extra = {}) => reduce(s, { type, playerId: p.id, ...extra });
       let r;
+      if (s.auction) {
+        const bidder = s.players.find((x) => !x.bankrupt && x.money > s.auction.min + 100);
+        if (bidder && !s.auction.bidder) {
+          s = apply(s, { type: 'bid', playerId: bidder.id, amount: s.auction.min, now: s.auction.endsAt - 1000 });
+        }
+        s = apply(s, { type: 'closeAuction', playerId: p.id, now: s.auction.endsAt });
+        continue;
+      }
+      if (s.trade) s = apply(s, { type: 'rejectTrade', playerId: s.trade.to });
+      if (mustTradeNow(s, p)) {
+        const other = s.players.find((x) => x.id !== p.id && !x.bankrupt);
+        const theirs = Object.keys(s.props).map(Number).find((i) => s.props[i].owner === other.id);
+        const mine = Object.keys(s.props).map(Number).filter((i) => s.props[i].owner === p.id);
+        const give = p.money > 0 ? { money: 1, props: [] } : { money: 0, props: [mine[0]] };
+        const t = reduce(s, { type: 'proposeTrade', playerId: p.id, to: other.id, give, get: { money: 0, props: [theirs] } });
+        if (!t.error) {
+          s = apply(t.state, { type: 'rejectTrade', playerId: other.id });
+          continue;
+        }
+        s.turnProposed = true; // casas en la zona: no se puede proponer, se salta
+      }
       if (p.money < 0) {
         const mine = Object.keys(s.props).filter((i) => s.props[i].owner === p.id).map(Number);
         r = null;

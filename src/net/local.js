@@ -18,6 +18,7 @@ export function createLocalBackend() {
 
   return {
     mode: 'local',
+    now: () => Date.now(),
 
     subscribe(code, cb) {
       const l = (c) => {
