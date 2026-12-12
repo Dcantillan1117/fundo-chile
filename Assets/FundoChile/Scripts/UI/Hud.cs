@@ -311,15 +311,15 @@ namespace FundoChile.UI
                 if (p.bankrupt) dot.color = Alpha(Hex(p.color), 0.3f);
                 var info = Rect("info", row.transform);
                 VStack(info, 0, 0);
-                Size(info, 44, 44, 150, 150, 1);
-                string tags = (p.id == me.id ? " <color=#163f80>(tú)</color>" : "") + (p.inJail ? " <color=#7a1a14>[calabozo]</color>" : "") + (p.jailCards.Count > 0 ? " <color=#b7791f>[tarjeta]</color>" : "") + (Net.Bots.IsBot(p.id) ? " <color=#6b7280>(máquina)</color>" : "");
-                var nameLbl = Label(info, $"<b>{p.name}</b>{tags}", 19);
-                nameLbl.gameObject.AddComponent<LayoutElement>().preferredHeight = 22;
-                nameLbl.resizeTextForBestFit = true; // con muchas etiquetas achica la letra en vez de pasar a otra línea
-                nameLbl.resizeTextMinSize = 12;
-                nameLbl.resizeTextMaxSize = 19;
-                var mt = Label(info, p.bankrupt ? "En quiebra" : $"{Fmt(p.money)}  ·  {TokenName(p.token)}", 17, p.money < 0 ? RedDark : Muted);
-                mt.gameObject.AddComponent<LayoutElement>().preferredHeight = 20;
+                Size(info, 46, 46, 150, 150, 1);
+                // primera línea: nombre y quién es; segunda: plata, ficha y estado (calabozo, tarjeta)
+                string who = (p.id == me.id ? " <color=#163f80>(tú)</color>" : "") + (Net.Bots.IsBot(p.id) ? " <color=#6b7280>(máquina)</color>" : "");
+                string status = (p.inJail ? "  ·  <color=#a81f15>calabozo</color>" : "") + (p.jailCards.Count > 0 ? "  ·  <color=#b7791f>tarjeta</color>" : "");
+                string shown = p.name.Length > 14 ? p.name.Substring(0, 13).TrimEnd() + "…" : p.name;
+                var nameLbl = Label(info, $"<b>{shown}</b>{who}", 19);
+                OneLine(nameLbl, 24, 19);
+                var mt = Label(info, p.bankrupt ? "En quiebra" : $"{Fmt(p.money)}  ·  {TokenName(p.token)}{status}", 17, p.money < 0 ? RedDark : Muted);
+                OneLine(mt, 22, 17);
                 var owned = Engine.PropsOf(s, p.id);
                 if (owned.Count > 0)
                 {
@@ -335,6 +335,18 @@ namespace FundoChile.UI
                     Size(x, 36, 36, 36, 36);
                 }
             }
+        }
+
+        // Deja el texto en una sola línea: si no cabe, achica la letra (y como último recurso lo corta)
+        // en vez de pasar a una segunda línea encima de la de abajo.
+        static void OneLine(Text t, float height, int size)
+        {
+            t.gameObject.AddComponent<LayoutElement>().preferredHeight = height;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap; // con Truncate abajo, dos líneas no caben: achica hasta caber en una
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = 13;
+            t.resizeTextMaxSize = size;
         }
 
         void BuildHand(GameState s, Player me)

@@ -37,7 +37,7 @@ namespace FundoChile.App
                 yield break;
             }
             yield return Shot("1-inicio");
-            app.PlayPractice("Prueba", 3);
+            app.PlayPractice("Jugadora con un nombre bien largo", 3);
             yield return new WaitForSeconds(1.5f);
             yield return Shot("2-sala");
             app.Act("start");
