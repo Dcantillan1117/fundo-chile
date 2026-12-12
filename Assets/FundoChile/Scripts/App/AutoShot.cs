@@ -42,6 +42,9 @@ namespace FundoChile.App
             app.Act("start");
             yield return new WaitForSeconds(1.5f);
             yield return Shot("3-partida");
+            // cuadros seguidos con la cámara quieta, para revisar que nada parpadee
+            yield return new WaitForSeconds(2.5f);
+            for (int f = 0; f < 6; f++) yield return Shot("parpadeo-" + f);
             // juega solo unos turnos: compra todo lo que pueda
             float until = Time.time + 70;
             int n = 4;

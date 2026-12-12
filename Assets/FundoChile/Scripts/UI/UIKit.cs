@@ -311,4 +311,44 @@ namespace FundoChile.UI
             es.AddComponent<StandaloneInputModule>();
         }
     }
+
+    // Cartelito con un texto que aparece al pasar el mouse por encima.
+    public class Tooltip : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    {
+        public string Text;
+        GameObject tip;
+
+        public void OnPointerEnter(PointerEventData e)
+        {
+            if (tip == null)
+            {
+                var bg = UIKit.Panel(transform, new Color(0.08f, 0.12f, 0.22f, 0.95f), "cartel", UIKit.RoundSmall);
+                tip = bg.gameObject;
+                tip.AddComponent<LayoutElement>().ignoreLayout = true;
+                var c = tip.AddComponent<Canvas>();
+                c.overrideSorting = true;
+                c.sortingOrder = 200;
+                var rt = bg.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1);
+                rt.pivot = new Vector2(0.5f, 0);
+                rt.anchoredPosition = new Vector2(0, 6);
+                rt.sizeDelta = new Vector2(Mathf.Max(90, Text.Length * 11 + 24), 32);
+                var t = UIKit.Label(tip.transform, Text, 17, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+                t.raycastTarget = false;
+                bg.raycastTarget = false;
+                UIKit.Stretch(t.rectTransform);
+            }
+            tip.SetActive(true);
+        }
+
+        public void OnPointerExit(PointerEventData e)
+        {
+            if (tip != null) tip.SetActive(false);
+        }
+
+        void OnDisable()
+        {
+            if (tip != null) tip.SetActive(false);
+        }
+    }
 }

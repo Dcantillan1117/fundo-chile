@@ -203,7 +203,23 @@ namespace FundoChile.View
                 var bandPos = inner * (depth / 2 - 0.17f) + Vector3.up * 0.075f;
                 var bandSize = side == "left" || side == "right" ? new Vector3(0.3f, 0.03f, along - 0.06f) : new Vector3(along - 0.06f, 0.03f, 0.3f);
                 Box(tile, bandPos, bandSize, Mat(GROUPS[sq.Group].Color, 0.3f));
-                Decorate(tile, sq.Group, -inner * (depth / 2 - 0.22f), along);
+                // maqueta de la zona sobre el paño, justo al lado de la casilla
+                var mini = new GameObject("maqueta").transform;
+                mini.SetParent(tile, false);
+                var perp = Perp(inner);
+                float alongPos = Vector3.Dot(new Vector3(c.x, 0, c.z), perp);
+                // las que quedan junto a una esquina se corren hacia el medio del lado para no chocar con la vecina
+                var shift = Mathf.Abs(alongPos) > 3.5f ? -Mathf.Sign(alongPos) * perp * 0.33f : Vector3.zero;
+                mini.localPosition = inner * (depth / 2 + 0.29f) + shift + Vector3.up * 0.04f;
+                mini.localRotation = Quaternion.LookRotation(-inner, Vector3.up);
+                mini.localScale = Vector3.one * 1.1f;
+                ZoneMinis.Build(mini, sq.Group, i);
+                var hit = mini.gameObject.AddComponent<BoxCollider>();
+                hit.center = new Vector3(0, 0.12f, 0); // en unidades locales (ya escaladas)
+                hit.size = new Vector3(0.62f, 0.25f, 0.46f);
+                var mc = mini.gameObject.AddComponent<SquareClick>();
+                mc.Index = i;
+                mc.Board = this;
             }
 
             float txt = 0.135f;
@@ -303,45 +319,6 @@ namespace FundoChile.View
         }
 
         // Pequeños detalles del paisaje de cada zona.
-        void Decorate(Transform tile, string group, Vector3 outer, float along)
-        {
-            var side = Perp(outer.normalized) * (along / 2 - 0.16f);
-            var p = outer + Vector3.up * TOP + side;
-            switch (group)
-            {
-                case "ng":
-                case "nc":
-                    // cactus
-                    var g = Mat(group == "ng" ? "#5f8f3a" : "#6ea043");
-                    Caps(tile, p + Vector3.up * 0.1f, new Vector3(0.06f, 0.1f, 0.06f), g);
-                    Caps(tile, p + Vector3.up * 0.12f + Perp(outer.normalized) * 0.05f, new Vector3(0.035f, 0.05f, 0.035f), g);
-                    break;
-                case "vc":
-                    // parra
-                    for (int k = 0; k < 3; k++)
-                        Ball(tile, p + Vector3.up * 0.05f - Perp(outer.normalized) * (0.07f * k), new Vector3(0.07f, 0.06f, 0.07f), Mat("#4c8c2b"));
-                    break;
-                case "sur":
-                    ConeObj(tile, p, new Vector3(0.14f, 0.26f, 0.14f), Mat("#1f5f3f"));
-                    ConeObj(tile, p - Perp(outer.normalized) * 0.12f, new Vector3(0.1f, 0.18f, 0.1f), Mat("#2a7350"));
-                    break;
-                case "pat":
-                    ConeObj(tile, p, new Vector3(0.2f, 0.18f, 0.2f), Mat("#8aa4b8"));
-                    ConeObj(tile, p + Vector3.up * 0.1f, new Vector3(0.09f, 0.08f, 0.09f), Mat("#ffffff"));
-                    break;
-                case "cn":
-                case "cc":
-                    // palmera
-                    Cyl(tile, p + Vector3.up * 0.1f, new Vector3(0.025f, 0.1f, 0.025f), Mat("#8d6e4b"));
-                    Ball(tile, p + Vector3.up * 0.21f, new Vector3(0.16f, 0.05f, 0.16f), Mat(group == "cn" ? "#3f8f3a" : "#2f7d32"));
-                    break;
-                case "stgo":
-                    Box(tile, p + Vector3.up * 0.09f, new Vector3(0.07f, 0.18f, 0.07f), Mat("#9fb3c8", 0.7f));
-                    Box(tile, p + Vector3.up * 0.06f - Perp(outer.normalized) * 0.09f, new Vector3(0.07f, 0.12f, 0.07f), Mat("#c7d2de", 0.7f));
-                    break;
-            }
-        }
-
         public void OnSquareClicked(int i) => SquareClicked?.Invoke(i);
 
         // ---------- estado ----------

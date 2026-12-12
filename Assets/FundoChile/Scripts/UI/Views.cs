@@ -89,12 +89,40 @@ namespace FundoChile.UI
             { "card", "Saca una tarjeta y haz lo que dice." },
         };
 
+        // Foto del lugar recortada para llenar el recuadro, con el crédito del autor encima.
+        public static void Photo(Transform parent, Texture2D tex, string credit, float w, float h)
+        {
+            var frame = Panel(parent, Hex("#1d2433"), "foto", RoundSmall);
+            Size(frame, h, h, w, w);
+            frame.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            var img = new GameObject("imagen", typeof(RectTransform)).AddComponent<RawImage>();
+            img.transform.SetParent(frame.transform, false);
+            Stretch(img.rectTransform);
+            img.texture = tex;
+            float target = w / h, a = tex.width / (float)tex.height;
+            img.uvRect = a > target ? new Rect((1 - target / a) / 2, 0, target / a, 1) : new Rect(0, (1 - a / target) / 2, 1, a / target);
+            img.raycastTarget = false;
+            var band = Panel(frame.transform, new Color(0, 0, 0, 0.45f), "credito", null);
+            band.sprite = null;
+            band.rectTransform.anchorMin = Vector2.zero;
+            band.rectTransform.anchorMax = new Vector2(1, 0);
+            band.rectTransform.pivot = new Vector2(0.5f, 0);
+            band.rectTransform.sizeDelta = new Vector2(0, 24);
+            band.raycastTarget = false;
+            var t = Label(band.transform, credit, 13, new Color(1, 1, 1, 0.92f), TextAnchor.MiddleRight);
+            t.raycastTarget = false;
+            Stretch(t.rectTransform, 10, 0, 10, 0);
+        }
+
         public static void Build(RectTransform win, GameState s, Player me, int i, GameApp app)
         {
             var sq = SQUARES[i];
             var pr = s.PropAt(i);
             var owner = pr != null ? s.Get(pr.owner) : null;
             bool mine = owner != null && owner.id == me.id && s.status == "playing" && !me.bankrupt;
+
+            var photo = FundoChile.View.PlacePhotos.Get(sq.Name, out var credit);
+            if (photo != null) Photo(win, photo, credit.Credit, 592, 250);
 
             var row = Rect("contenido", win);
             HStack(row, 20, 0, TextAnchor.UpperLeft);

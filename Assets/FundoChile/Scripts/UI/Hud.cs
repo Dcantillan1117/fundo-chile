@@ -306,7 +306,11 @@ namespace FundoChile.UI
                 VStack(info, 0, 0);
                 Size(info, 44, 44, 150, 150, 1);
                 string tags = (p.id == me.id ? " <color=#163f80>(tú)</color>" : "") + (p.inJail ? " <color=#7a1a14>[calabozo]</color>" : "") + (p.jailCards.Count > 0 ? " <color=#b7791f>[tarjeta]</color>" : "") + (Net.Bots.IsBot(p.id) ? " <color=#6b7280>(máquina)</color>" : "");
-                Label(info, $"<b>{p.name}</b>{tags}", 19).gameObject.AddComponent<LayoutElement>().preferredHeight = 22;
+                var nameLbl = Label(info, $"<b>{p.name}</b>{tags}", 19);
+                nameLbl.gameObject.AddComponent<LayoutElement>().preferredHeight = 22;
+                nameLbl.resizeTextForBestFit = true; // con muchas etiquetas achica la letra en vez de pasar a otra línea
+                nameLbl.resizeTextMinSize = 12;
+                nameLbl.resizeTextMaxSize = 19;
                 var mt = Label(info, p.bankrupt ? "En quiebra" : $"{Fmt(p.money)}  ·  {TokenName(p.token)}", 17, p.money < 0 ? RedDark : Muted);
                 mt.gameObject.AddComponent<LayoutElement>().preferredHeight = 20;
                 var owned = Engine.PropsOf(s, p.id);
@@ -697,9 +701,10 @@ namespace FundoChile.UI
                 var s = app.State;
                 var me = app.Me;
                 if (s == null || me == null) return;
-                var win = ModalFrame(SQUARES[i].Name, 640, 660);
+                var win = ModalFrame(SQUARES[i].Name, 640, FundoChile.View.PlacePhotos.Has(SQUARES[i].Name) ? 830 : 660);
                 modalRefresh = Build;
                 SquareInfoView.Build(win, s, me, i, app);
+                Fit(win); // la ventana toma el alto de lo que muestra
             }
             Build();
         }

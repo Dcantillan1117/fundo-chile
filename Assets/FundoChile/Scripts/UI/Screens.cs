@@ -185,24 +185,33 @@ namespace FundoChile.UI
             }
             Label(card.transform, practice ? "Juegas contra la máquina. Elige tu ficha y comienza." : "Comparte el código: tus amigos lo escriben en \"Unirse\".", 18, Muted).gameObject.AddComponent<LayoutElement>().preferredHeight = 48;
 
-            Label(card.transform, "Elige tu ficha", 20, Ink, TextAnchor.MiddleLeft, FontStyle.Bold).gameObject.AddComponent<LayoutElement>().preferredHeight = 28;
+            var myTok = string.IsNullOrEmpty(me.token) ? null : BoardData.TokenName(me.token);
+            Label(card.transform, "Elige tu ficha" + (myTok != null ? "  <color=#6b7280>· tienes " + myTok + "</color>" : ""), 20, Ink, TextAnchor.MiddleLeft, FontStyle.Bold).gameObject.AddComponent<LayoutElement>().preferredHeight = 28;
             var grid = Rect("fichas", card.transform);
             var gl = grid.gameObject.AddComponent<GridLayoutGroup>();
-            gl.cellSize = new Vector2(134, 52);
+            gl.cellSize = new Vector2(88, 88);
             gl.spacing = new Vector2(8, 8);
             gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            gl.constraintCount = 4;
-            Size(grid, 3 * 52 + 2 * 8, 3 * 52 + 2 * 8);
+            gl.constraintCount = 6;
+            Size(grid, 2 * 88 + 8, 2 * 88 + 8);
             foreach (var tk in BoardData.TOKEN_LIST)
             {
                 var owner = s.players.FirstOrDefault(p => p.token == tk.Id);
                 bool mine = owner != null && owner.id == me.id;
-                var b = Button(grid, tk.Name, () => app.Act("chooseToken", a => a.token = tk.Id), mine ? Style.Blue : Style.Secondary, 18);
+                var b = Button(grid, "", () => app.Act("chooseToken", a => a.token = tk.Id), mine ? Style.Blue : Style.Secondary, 18);
                 b.interactable = owner == null || mine;
+                var icon = new GameObject("imagen", typeof(RectTransform)).AddComponent<Image>();
+                icon.transform.SetParent(b.transform, false);
+                icon.sprite = FundoChile.View.TokenIcons.Get(tk.Id);
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+                icon.color = owner != null && !mine ? new Color(1, 1, 1, 0.35f) : Color.white;
+                Stretch(icon.rectTransform, 4, 4, 4, 4);
+                b.gameObject.AddComponent<Tooltip>().Text = tk.Name;
                 if (owner != null && !mine)
                 {
-                    var dot = Dot(b.transform, Hex(owner.color), 14);
-                    Place(dot.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-6, -6), new Vector2(14, 14));
+                    var dot = Dot(b.transform, Hex(owner.color), 16);
+                    Place(dot.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-6, -6), new Vector2(16, 16));
                 }
             }
 
@@ -213,6 +222,11 @@ namespace FundoChile.UI
                 HStack(row, 12, 10);
                 Size(row, 50, 50);
                 Dot(row.transform, Hex(p.color), 26);
+                var pic = new GameObject("ficha", typeof(RectTransform)).AddComponent<Image>();
+                pic.transform.SetParent(row.transform, false);
+                pic.sprite = FundoChile.View.TokenIcons.Get(p.token);
+                pic.preserveAspect = true;
+                Size(pic, 40, 40, 40, 40);
                 var nm = Label(row.transform, $"<b>{p.name}</b>  ·  {BoardData.TokenName(p.token)}" + (p.id == s.hostId ? "  <color=#b7791f>(anfitrión)</color>" : "") + (p.id == me.id ? "  <color=#163f80>(tú)</color>" : ""), 20);
                 Size(nm, 30, 30, -1, -1, 1);
             }

@@ -132,7 +132,9 @@ namespace FundoChile.View
             var wood = Mat("#8a5a34", 0.3f);
             var top = Box(t, new Vector3(0, -0.55f, 0), new Vector3(17.5f, 0.3f, 17.5f), wood);
             top.name = "Mesa";
-            Box(t, new Vector3(0, -0.41f, 0), new Vector3(17.6f, 0.02f, 17.6f), Mat("#6b4226", 0.3f));
+            // borde un poco más oscuro, más abajo que la cubierta: si las dos caras quedan a la misma altura
+            // la tarjeta de video no sabe cuál dibujar y el color parpadea
+            Box(t, new Vector3(0, -0.425f, 0), new Vector3(17.6f, 0.02f, 17.6f), Mat("#6b4226", 0.3f));
             foreach (var x in new[] { -7.8f, 7.8f })
                 foreach (var z in new[] { -7.8f, 7.8f })
                     Box(t, new Vector3(x, -1.2f, z), new Vector3(0.6f, 1.2f, 0.6f), Mat("#5e3b20"));
