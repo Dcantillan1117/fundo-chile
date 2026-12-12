@@ -1,6 +1,4 @@
 // Datos del tablero de Fundo Chile. Todos los montos están en "lucas" (miles de pesos).
-// Es la misma información que src/game/board.js de la versión web: así ambas versiones
-// pueden compartir las mismas salas.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,7 +8,7 @@ namespace FundoChile.Core
 {
     public class TokenInfo
     {
-        public string Id;   // el mismo texto que usa la web (emoji), para que las salas sean compatibles
+        public string Id;   // identificador de la ficha (se guarda en la sala)
         public string Name;
         public TokenInfo(string id, string name) { Id = id; Name = name; }
     }

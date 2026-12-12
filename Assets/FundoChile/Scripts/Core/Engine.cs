@@ -1,6 +1,4 @@
 // Motor del juego: funciones puras. Reduce(estado, acción) -> estado nuevo o error.
-// Es una traducción fiel de src/game/engine.js: las reglas y el formato del estado son los mismos,
-// así la versión de escritorio y la web pueden jugar en la misma sala.
 using System;
 using System.Collections.Generic;
 using System.Linq;

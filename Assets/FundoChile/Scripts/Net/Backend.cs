@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace FundoChile.Net
 {
-    // Dónde viven las salas. Online: Firebase Realtime Database (las mismas salas que la web).
+    // Dónde viven las salas. Online: Firebase Realtime Database.
     // Práctica: en memoria, contra la máquina.
     public interface IBackend
     {
@@ -41,7 +41,7 @@ namespace FundoChile.Net
 
     public static class Ids
     {
-        // Un id nuevo cada vez que se abre el juego (como cada pestaña en la web).
+        // Un id nuevo cada vez que se abre el juego.
         // Para volver a una partida empezada se entra con el mismo nombre.
         public static string NewPlayerId()
         {

@@ -492,7 +492,7 @@ namespace FundoChile.View
             lastLanded = landed;
         }
 
-        // Port del "stepper" de la web: sigue las paradas de la jugada casilla por casilla.
+        // Sigue las paradas de la jugada casilla por casilla.
         void StepAll()
         {
             float now = Time.time;

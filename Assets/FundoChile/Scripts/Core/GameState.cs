@@ -1,5 +1,4 @@
-// Estado de una partida. Tiene exactamente la misma forma JSON que el estado de la versión web,
-// así una sala de Firebase se puede abrir desde el navegador o desde el juego de escritorio.
+// Estado de una partida. Se guarda como JSON en la sala de Firebase.
 using System.Collections.Generic;
 using Newtonsoft.Json;
 
@@ -141,7 +140,7 @@ namespace FundoChile.Core
         public Prop PropAt(int i) => props.TryGetValue(i, out var p) ? p : null;
     }
 
-    // Acción que se manda al motor. Mismos nombres de campos que en la web.
+    // Acción que se manda al motor.
     public class GameAction
     {
         public string type, playerId, name, code, token, target, to, text;

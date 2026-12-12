@@ -124,7 +124,7 @@ namespace FundoChile.UI
             SetBots(botCount);
 
             var mode = Label(card.transform, app.OnlineAvailable
-                ? "Online: conectado a Firebase. Las salas son las mismas que en la versión web."
+                ? "Online: conectado a Firebase. Crea una sala y comparte el código."
                 : "Sin configuración de Firebase: solo puedes jugar contra la máquina. Mira el README para jugar online.", 16, Muted, TextAnchor.MiddleLeft, FontStyle.Italic);
             Size(mode, 40, 40);
 
@@ -183,7 +183,7 @@ namespace FundoChile.UI
                 }, Style.Secondary, 18);
                 Size(copy, 50, 50, 180, 180);
             }
-            Label(card.transform, practice ? "Juegas contra la máquina. Elige tu ficha y comienza." : "Comparte el código: tus amigos lo escriben en \"Unirse\" (también funciona desde la versión web).", 18, Muted).gameObject.AddComponent<LayoutElement>().preferredHeight = 48;
+            Label(card.transform, practice ? "Juegas contra la máquina. Elige tu ficha y comienza." : "Comparte el código: tus amigos lo escriben en \"Unirse\".", 18, Muted).gameObject.AddComponent<LayoutElement>().preferredHeight = 48;
 
             Label(card.transform, "Elige tu ficha", 20, Ink, TextAnchor.MiddleLeft, FontStyle.Bold).gameObject.AddComponent<LayoutElement>().preferredHeight = 28;
             var grid = Rect("fichas", card.transform);

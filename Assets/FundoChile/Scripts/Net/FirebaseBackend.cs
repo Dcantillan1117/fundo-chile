@@ -1,5 +1,5 @@
 // Salas online sobre Firebase Realtime Database usando su API REST (no necesita el SDK de Firebase).
-// - Cada sala vive en rooms/CODIGO como { json, updatedAt }: igual que en la versión web.
+// - Cada sala vive en rooms/CODIGO como { json, updatedAt }.
 // - Las acciones se aplican con escrituras condicionales (ETag / if-match): si otro jugador escribió
 //   primero, se vuelve a leer y se reintenta. Es el equivalente REST de runTransaction.
 // - Los cambios llegan en vivo por un stream (Server-Sent Events).
