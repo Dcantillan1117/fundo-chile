@@ -1,0 +1,19 @@
+Library/
+Temp/
+Logs/
+obj/
+Build/
+Builds/
+UserSettings/
+MemoryCaptures/
+*.csproj
+*.sln
+*.slnx
+.vs/
+.vscode/
+EngineTests/bin/
+EngineTests/obj/
+!EngineTests/EngineTests.csproj
+# configuración local de Firebase (copia FundoConfig.example.json)
+Assets/FundoChile/Resources/FundoConfig.json
+Assets/FundoChile/Resources/FundoConfig.json.meta

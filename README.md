@@ -65,3 +65,36 @@ src/game/engine.js    reglas del juego (funciones puras)
 src/net/              conexión: Firebase o modo local
 src/components/       pantallas: inicio, sala, tablero, panel y ventanas
 ```
+
+## Versión de escritorio (Unity)
+
+En `unity/` está el mismo juego como aplicación de escritorio para Windows, hecho en Unity 6 (6000.3.28f1). Usa las mismas reglas y la misma base de datos de Firebase, así que **las salas son compartidas**: alguien en la versión de escritorio puede jugar con alguien que entra desde el navegador usando el mismo código.
+
+Novedades de la versión de escritorio:
+
+- Tablero 3D sobre una mesa en pleno fundo, con cielo, cordillera nevada, volcán humeante, lago, araucarias, álamos y nubes.
+- Fichas en 3D (moái, pingüino, llama, empanada, cóndor...) que avanzan casilla por casilla, dados que ruedan y casas y edificios que aparecen sobre el tablero.
+- Cámara que se puede girar (clic derecho y arrastrar), acercar (rueda) y volver a la vista inicial (Espacio) o a la vista aérea.
+- Modo **contra la máquina** (1 a 5 rivales) que funciona sin internet.
+
+### Abrir y compilar
+
+1. Abre la carpeta `unity/` con Unity Hub (versión 6000.3.28f1).
+2. Para jugar online, copia `unity/FundoConfig.example.json` a `unity/Assets/FundoChile/Resources/FundoConfig.json` y pon la URL de tu Realtime Database (la misma `VITE_FIREBASE_DATABASE_URL` del `.env.local`). Ese archivo no se sube a git. Sin él, solo funciona el modo contra la máquina.
+3. En el editor: menú **Fundo Chile → Compilar para Windows**. El juego queda en `unity/Build/Windows/FundoChile.exe`.
+
+Desde la consola:
+
+```
+"C:\Program Files\Unity\Hub\Editor\6000.3.28f1\Editor\Unity.exe" -batchmode -quit -projectPath unity -executeMethod FundoChile.EditorTools.FundoBuild.BuildWindows
+```
+
+Todo (tablero, fichas, paisaje e interfaz) se genera por código al iniciar, así que no hay que armar nada a mano en la escena.
+
+```
+unity/Assets/FundoChile/Scripts/Core/   reglas (traducción a C# de engine.js, mismo formato de estado)
+unity/Assets/FundoChile/Scripts/Net/    Firebase (REST + streaming) y modo local con bots
+unity/Assets/FundoChile/Scripts/View/   tablero, fichas, dados, paisaje y cámara
+unity/Assets/FundoChile/Scripts/UI/     pantallas: inicio, sala, partida y ventanas
+unity/EngineTests/                      pruebas del motor en C# (dotnet run -c Release)
+```

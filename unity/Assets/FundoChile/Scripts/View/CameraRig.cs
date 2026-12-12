@@ -1,0 +1,119 @@
+// Cámara orbital: clic derecho y arrastrar para girar, rueda para acercar, Espacio para volver a la vista inicial.
+// En el menú gira lentamente alrededor del tablero.
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+namespace FundoChile.View
+{
+    public class CameraRig : MonoBehaviour
+    {
+        public Vector3 target = new Vector3(0, 0, 0.3f);
+        public float yaw = 0, pitch = 54, distance = 17.5f;
+        public bool idleOrbit = true;
+        public float screenShift = 0.25f; // desplaza el tablero hacia la izquierda (el panel queda a la derecha)
+
+        const float DefaultYaw = 0, DefaultPitch = 54, DefaultDistance = 17.5f;
+        float curYaw, curPitch, curDist;
+        Camera cam;
+
+        void Awake()
+        {
+            cam = GetComponent<Camera>();
+            curYaw = yaw; curPitch = pitch; curDist = distance;
+        }
+
+        // Cámara de fondo: mira el horizonte (cielo, cordillera, volcán, lago) mientras la principal mira el tablero
+        // desde arriba. La principal dibuja la mesa encima.
+        Camera back;
+
+        void Start()
+        {
+            if (!cam) return;
+            var go = new GameObject("Camara paisaje");
+            back = go.AddComponent<Camera>();
+            back.depth = cam.depth - 1;
+            back.clearFlags = CameraClearFlags.Skybox;
+            back.cullingMask = 1 << WorldBuilder.LandscapeLayer;
+            back.fieldOfView = 50;
+            back.nearClipPlane = 0.5f;
+            back.farClipPlane = 600;
+            back.allowHDR = cam.allowHDR;
+            back.allowMSAA = cam.allowMSAA;
+            cam.clearFlags = CameraClearFlags.Depth;
+            cam.cullingMask = ~(1 << WorldBuilder.LandscapeLayer);
+        }
+
+        public void ResetView()
+        {
+            yaw = DefaultYaw; pitch = DefaultPitch; distance = DefaultDistance;
+        }
+
+        public void TopView()
+        {
+            yaw = 0; pitch = 88; distance = 16.5f;
+        }
+
+        void LateUpdate()
+        {
+            bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            if (idleOrbit)
+            {
+                yaw += Time.deltaTime * 4f;
+                pitch = 38;
+                distance = 22;
+            }
+            else
+            {
+                if (Input.GetMouseButton(1))
+                {
+                    yaw += Input.GetAxis("Mouse X") * 4f;
+                    pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * 3f, 20, 89);
+                }
+                if (!overUI)
+                {
+                    float wheel = Input.mouseScrollDelta.y;
+                    if (Mathf.Abs(wheel) > 0.01f) distance = Mathf.Clamp(distance * (1 - wheel * 0.1f), 8, 32);
+                }
+                if (Input.GetKey(KeyCode.Q)) yaw += 60 * Time.deltaTime;
+                if (Input.GetKey(KeyCode.E)) yaw -= 60 * Time.deltaTime;
+                if (Input.GetKeyDown(KeyCode.Space) && !TypingInUI()) ResetView();
+            }
+            float k = 1 - Mathf.Exp(-Time.deltaTime * 6);
+            curYaw = Mathf.LerpAngle(curYaw, yaw, k);
+            curPitch = Mathf.Lerp(curPitch, pitch, k);
+            curDist = Mathf.Lerp(curDist, distance, k);
+            var rot = Quaternion.Euler(curPitch, curYaw, 0);
+            transform.position = target + rot * new Vector3(0, 0, -curDist);
+            transform.rotation = rot;
+            if (cam)
+            {
+                // corre la imagen para que el tablero quede centrado en el espacio libre a la izquierda del panel
+                cam.usePhysicalProperties = false;
+                var m = cam.projectionMatrix;
+                cam.ResetProjectionMatrix();
+                m = cam.projectionMatrix;
+                m.m02 = idleOrbit ? 0 : screenShift;
+                cam.projectionMatrix = m;
+            }
+            if (back)
+            {
+                // sigue el giro de la cámara principal y baja la mirada al horizonte
+                float look = Mathf.Lerp(3, 26, Mathf.InverseLerp(20, 89, curPitch));
+                float d = 30 + curDist * 0.6f;
+                var by = Quaternion.Euler(0, curYaw, 0);
+                back.transform.position = target + by * new Vector3(0, 6.5f, -d);
+                back.transform.rotation = Quaternion.Euler(look, curYaw, 0);
+                back.ResetProjectionMatrix();
+                var bm = back.projectionMatrix;
+                bm.m02 = idleOrbit ? 0 : screenShift;
+                back.projectionMatrix = bm;
+            }
+        }
+
+        static bool TypingInUI()
+        {
+            var es = EventSystem.current;
+            return es != null && es.currentSelectedGameObject != null && es.currentSelectedGameObject.GetComponent<UnityEngine.UI.InputField>() != null;
+        }
+    }
+}

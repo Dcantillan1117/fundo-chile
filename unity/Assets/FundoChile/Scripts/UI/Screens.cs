@@ -1,0 +1,278 @@
+// Pantallas del juego: inicio, sala de espera y partida, más los avisos.
+using System.Collections;
+using System.Linq;
+using FundoChile.App;
+using FundoChile.Core;
+using UnityEngine;
+using UnityEngine.UI;
+using static FundoChile.UI.UIKit;
+
+namespace FundoChile.UI
+{
+    public class Screens : MonoBehaviour
+    {
+        GameApp app;
+        Canvas main, top;
+        RectTransform homeRoot, lobbyRoot, toastRoot, busyRoot;
+        Text toastText;
+        float toastUntil;
+        public Hud Hud { get; private set; }
+        public bool RevealBusy => Hud != null && Hud.RevealBusy;
+
+        InputField nameField, codeField;
+        int botCount = 3;
+        Text botCountText;
+        string lobbyKey;
+
+        public void Init(GameApp a)
+        {
+            app = a;
+            main = MakeCanvas("Interfaz", 10);
+            top = MakeCanvas("Avisos", 50);
+
+            homeRoot = Stretch(Rect("Inicio", main.transform));
+            BuildHome();
+            lobbyRoot = Stretch(Rect("Sala", main.transform));
+            lobbyRoot.gameObject.SetActive(false);
+
+            var hudRoot = Stretch(Rect("Partida", main.transform));
+            Hud = hudRoot.gameObject.AddComponent<Hud>();
+            Hud.Init(app, this, hudRoot);
+            hudRoot.gameObject.SetActive(false);
+
+            BuildToast();
+            Show();
+        }
+
+        // Elige la pantalla según el estado de la sala.
+        public void Show()
+        {
+            var s = app.State;
+            var me = app.Me;
+            bool home = app.Room == null || s == null || me == null;
+            bool lobby = !home && s.status == "lobby";
+            bool game = !home && !lobby;
+            homeRoot.gameObject.SetActive(home);
+            lobbyRoot.gameObject.SetActive(lobby);
+            Hud.gameObject.SetActive(game);
+            app.Cam.idleOrbit = !game;
+            if (lobby) RefreshLobby();
+            if (game) Hud.Refresh();
+        }
+
+        // ---------- inicio ----------
+        void BuildHome()
+        {
+            var shade = Panel(homeRoot, new Color(0.03f, 0.08f, 0.18f, 0.35f), "sombra", null);
+            shade.sprite = null;
+            Stretch(shade.rectTransform);
+
+            var card = Panel(homeRoot, Alpha(Cream, 0.97f), "tarjeta", null, true);
+            Place(card.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(110, 0), new Vector2(600, 0));
+            VStack(card, 14, 36);
+            Fit(card);
+
+            var title = Label(card.transform, "<color=#163f80>FUNDO</color> <color=#d52b1e>CHILE</color>", 64, Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            Size(title, 90, 90);
+            var sub = Label(card.transform, "Compra, arrienda y construye de Arica a Punta Arenas.\nJuega online con tus amigos usando un código de sala.", 21, Muted);
+            Size(sub, 60, 60);
+
+            Label(card.transform, "Tu nombre", 18, Muted, TextAnchor.LowerLeft, FontStyle.Bold).gameObject.AddComponent<LayoutElement>().preferredHeight = 24;
+            nameField = Input(card.transform, "Cómo te llamas", 24, 16);
+            nameField.text = PlayerPrefs.GetString("fc:name", "");
+            Size(nameField, 54, 54);
+
+            var create = Button(card.transform, "Crear sala online", () =>
+            {
+                if (!CheckName(out var n)) return;
+                if (!app.OnlineAvailable) { Toast("Falta configurar Firebase para jugar online (mira el README)."); return; }
+                app.CreateRoom(n);
+            }, Style.Primary, 24);
+            Size(create, 60, 60);
+
+            var orRow = Label(card.transform, "o únete a la sala de un amigo", 18, Muted, TextAnchor.MiddleCenter);
+            Size(orRow, 26, 26);
+            var joinRow = Row(card.transform, 10, 56);
+            codeField = Input(joinRow, "CÓDIGO", 26, 4);
+            codeField.characterValidation = InputField.CharacterValidation.Alphanumeric;
+            codeField.onValueChanged.AddListener(v => { var up = v.ToUpperInvariant(); if (up != v) codeField.text = up; });
+            Size(codeField, 56, 56, 160, 200, 1);
+            var join = Button(joinRow, "Unirse", () =>
+            {
+                if (!CheckName(out var n)) return;
+                app.JoinRoom(codeField.text, n);
+            }, Style.Blue, 22);
+            Size(join, 56, 56, 160, 180);
+
+            var sep = Panel(card.transform, Line, "linea", null);
+            sep.sprite = null;
+            Size(sep, 2, 2);
+
+            var botRow = Row(card.transform, 10, 56);
+            var minus = Button(botRow, "-", () => SetBots(botCount - 1), Style.Secondary, 28);
+            Size(minus, 56, 56, 56, 56);
+            botCountText = Label(botRow, "", 20, Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Size(botCountText, 56, 56, 150, 150);
+            var plus = Button(botRow, "+", () => SetBots(botCount + 1), Style.Secondary, 28);
+            Size(plus, 56, 56, 56, 56);
+            var practice = Button(botRow, "Jugar contra la máquina", () =>
+            {
+                if (!CheckName(out var n)) return;
+                app.PlayPractice(n, botCount);
+            }, Style.Gold, 20);
+            Size(practice, 56, 56, 200, 260, 1);
+            SetBots(botCount);
+
+            var mode = Label(card.transform, app.OnlineAvailable
+                ? "Online: conectado a Firebase. Las salas son las mismas que en la versión web."
+                : "Sin configuración de Firebase: solo puedes jugar contra la máquina. Mira el README para jugar online.", 16, Muted, TextAnchor.MiddleLeft, FontStyle.Italic);
+            Size(mode, 40, 40);
+
+            var help = Label(homeRoot, "Clic derecho + arrastrar: girar la cámara  ·  Rueda: acercar  ·  Espacio: vista inicial", 18, Alpha(Color.white, 0.85f), TextAnchor.LowerRight);
+            Place(help.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-30, 24), new Vector2(1000, 30));
+        }
+
+        void SetBots(int n)
+        {
+            botCount = Mathf.Clamp(n, 1, 5);
+            botCountText.text = botCount == 1 ? "1 rival" : botCount + " rivales";
+        }
+
+        bool CheckName(out string n)
+        {
+            n = (nameField.text ?? "").Trim();
+            if (n.Length == 0)
+            {
+                Toast("Escribe tu nombre.");
+                return false;
+            }
+            PlayerPrefs.SetString("fc:name", n);
+            PlayerPrefs.Save();
+            return true;
+        }
+
+        // ---------- sala de espera ----------
+        void RefreshLobby()
+        {
+            var s = app.State;
+            var me = app.Me;
+            string key = string.Join("|", s.players.Select(p => p.id + p.token + p.name)) + s.hostId;
+            if (key == lobbyKey && lobbyRoot.childCount > 0) return;
+            lobbyKey = key;
+            Clear(lobbyRoot);
+
+            var shade = Panel(lobbyRoot, new Color(0.03f, 0.08f, 0.18f, 0.3f), "sombra", null);
+            shade.sprite = null;
+            Stretch(shade.rectTransform);
+
+            var card = Panel(lobbyRoot, Alpha(Cream, 0.97f), "tarjeta", null, true);
+            Place(card.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(110, 0), new Vector2(640, 0));
+            VStack(card, 12, 34);
+            Fit(card);
+
+            bool practice = app.IsPractice;
+            var head = Row(card.transform, 14, 70);
+            var codeLbl = Label(head, practice ? "Práctica" : "Sala <b>" + s.code + "</b>", practice ? 46 : 52, Blue, TextAnchor.MiddleLeft);
+            Size(codeLbl, 70, 70, 300, 340, 1);
+            if (!practice)
+            {
+                var copy = Button(head, "Copiar código", () =>
+                {
+                    GUIUtility.systemCopyBuffer = s.code;
+                    Toast("Código " + s.code + " copiado. Compártelo con tus amigos.");
+                }, Style.Secondary, 18);
+                Size(copy, 50, 50, 180, 180);
+            }
+            Label(card.transform, practice ? "Juegas contra la máquina. Elige tu ficha y comienza." : "Comparte el código: tus amigos lo escriben en \"Unirse\" (también funciona desde la versión web).", 18, Muted).gameObject.AddComponent<LayoutElement>().preferredHeight = 48;
+
+            Label(card.transform, "Elige tu ficha", 20, Ink, TextAnchor.MiddleLeft, FontStyle.Bold).gameObject.AddComponent<LayoutElement>().preferredHeight = 28;
+            var grid = Rect("fichas", card.transform);
+            var gl = grid.gameObject.AddComponent<GridLayoutGroup>();
+            gl.cellSize = new Vector2(134, 52);
+            gl.spacing = new Vector2(8, 8);
+            gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            gl.constraintCount = 4;
+            Size(grid, 3 * 52 + 2 * 8, 3 * 52 + 2 * 8);
+            foreach (var tk in BoardData.TOKEN_LIST)
+            {
+                var owner = s.players.FirstOrDefault(p => p.token == tk.Id);
+                bool mine = owner != null && owner.id == me.id;
+                var b = Button(grid, tk.Name, () => app.Act("chooseToken", a => a.token = tk.Id), mine ? Style.Blue : Style.Secondary, 18);
+                b.interactable = owner == null || mine;
+                if (owner != null && !mine)
+                {
+                    var dot = Dot(b.transform, Hex(owner.color), 14);
+                    Place(dot.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-6, -6), new Vector2(14, 14));
+                }
+            }
+
+            Label(card.transform, $"Jugadores ({s.players.Count}/{BoardData.MAX_PLAYERS})", 20, Ink, TextAnchor.MiddleLeft, FontStyle.Bold).gameObject.AddComponent<LayoutElement>().preferredHeight = 30;
+            foreach (var p in s.players)
+            {
+                var row = Panel(card.transform, Paper, "jugador", RoundSmall);
+                HStack(row, 12, 10);
+                Size(row, 50, 50);
+                Dot(row.transform, Hex(p.color), 26);
+                var nm = Label(row.transform, $"<b>{p.name}</b>  ·  {BoardData.TokenName(p.token)}" + (p.id == s.hostId ? "  <color=#b7791f>(anfitrión)</color>" : "") + (p.id == me.id ? "  <color=#163f80>(tú)</color>" : ""), 20);
+                Size(nm, 30, 30, -1, -1, 1);
+            }
+
+            var actions = Row(card.transform, 12, 60);
+            if (s.hostId == me.id)
+            {
+                var start = Button(actions, s.players.Count < 2 ? "Esperando jugadores…" : "Comenzar partida", () => app.Act("start"), Style.Primary, 22);
+                start.interactable = s.players.Count >= 2;
+                Size(start, 60, 60, 300, 320, 1);
+            }
+            else
+            {
+                var wait = Label(actions, "Esperando a que el anfitrión comience…", 20, Muted, TextAnchor.MiddleLeft, FontStyle.Italic);
+                Size(wait, 60, 60, 300, 320, 1);
+            }
+            var leave = Button(actions, "Salir", () =>
+            {
+                if (!app.IsPractice) app.Act("leave");
+                app.Exit();
+            }, Style.Ghost, 20);
+            Size(leave, 60, 60, 120, 120);
+        }
+
+        // ---------- avisos ----------
+        void BuildToast()
+        {
+            toastRoot = Rect("aviso", top.transform);
+            Place(toastRoot, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(760, 64));
+            var bg = Panel(toastRoot, new Color(0.08f, 0.12f, 0.22f, 0.95f), "fondo", null, true);
+            Stretch(bg.rectTransform);
+            toastText = Label(toastRoot, "", 21, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Stretch(toastText.rectTransform, 20, 4, 20, 4);
+            toastRoot.gameObject.SetActive(false);
+
+            busyRoot = Rect("cargando", top.transform);
+            Place(busyRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(340, 70));
+            var bb = Panel(busyRoot, new Color(0.08f, 0.12f, 0.22f, 0.92f), "fondo", null, true);
+            Stretch(bb.rectTransform);
+            var bt = Label(busyRoot, "Conectando…", 24, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Stretch(bt.rectTransform);
+            busyRoot.gameObject.SetActive(false);
+        }
+
+        public void Toast(string msg)
+        {
+            toastText.text = msg;
+            toastRoot.gameObject.SetActive(true);
+            toastUntil = Time.unscaledTime + 3.8f;
+        }
+
+        public void Busy(bool on) => busyRoot.gameObject.SetActive(on);
+
+        public void OpenSquare(int i) => Hud.OpenSquare(i);
+
+        void Update()
+        {
+            if (toastRoot.gameObject.activeSelf && Time.unscaledTime > toastUntil) toastRoot.gameObject.SetActive(false);
+            if (UnityEngine.Input.GetKeyDown(KeyCode.Return) && homeRoot.gameObject.activeSelf && codeField.isFocused && codeField.text.Length == 4 && CheckName(out var n))
+                app.JoinRoom(codeField.text, n);
+        }
+    }
+}

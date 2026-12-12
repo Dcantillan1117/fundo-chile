@@ -1,0 +1,83 @@
+// Modo de prueba automática (solo con argumentos): FundoChile.exe -fcshots <carpeta>
+// Saca capturas del inicio, la sala y una partida contra la máquina, y cierra el juego.
+using System;
+using System.Collections;
+using System.IO;
+using FundoChile.Core;
+using UnityEngine;
+
+namespace FundoChile.App
+{
+    public class AutoShot : MonoBehaviour
+    {
+        string dir;
+
+        public static void MaybeStart(GameApp app)
+        {
+            var args = Environment.GetCommandLineArgs();
+            int k = Array.IndexOf(args, "-fcshots");
+            if (k < 0 || k + 1 >= args.Length) return;
+            var a = app.gameObject.AddComponent<AutoShot>();
+            a.dir = args[k + 1];
+        }
+
+        IEnumerator Start()
+        {
+            Directory.CreateDirectory(dir);
+            var app = GameApp.I;
+            yield return new WaitForSeconds(2.5f);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fconline") >= 0)
+            {
+                app.CreateRoom("PruebaUnity");
+                yield return new WaitForSeconds(8f);
+                Debug.Log("[online] sala=" + app.Room + " estado=" + (app.State != null ? app.State.status + " jugadores=" + app.State.players.Count : "null"));
+                yield return Shot("online-sala");
+                Application.Quit();
+                yield break;
+            }
+            yield return Shot("1-inicio");
+            app.PlayPractice("Prueba", 3);
+            yield return new WaitForSeconds(1.5f);
+            yield return Shot("2-sala");
+            app.Act("start");
+            yield return new WaitForSeconds(1.5f);
+            yield return Shot("3-partida");
+            // juega solo unos turnos: compra todo lo que pueda
+            float until = Time.time + 70;
+            int n = 4;
+            float next = Time.time + 8;
+            while (Time.time < until)
+            {
+                var s = app.State;
+                var me = app.Me;
+                if (s != null && me != null && s.status == "playing" && s.Current?.id == me.id && !app.Board.Moving && !app.Screens.RevealBusy)
+                {
+                    if (s.phase == "roll") app.Act("roll", null, true);
+                    else if (s.phase == "buy") app.Act(me.money >= BoardData.SQUARES[s.pending.square].Price ? "buy" : "pass", null, true);
+                    else if (s.phase == "end" && me.money >= 0) app.Act("endTurn", null, true);
+                }
+                if (Time.time > next)
+                {
+                    next = Time.time + 9;
+                    yield return Shot((n++) + "-juego");
+                }
+                yield return new WaitForSeconds(0.7f);
+            }
+            app.Screens.Hud.OpenSquare(39);
+            yield return new WaitForSeconds(0.8f);
+            yield return Shot((n++) + "-casilla");
+            Application.Quit();
+        }
+
+        IEnumerator Shot(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            var tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0);
+            tex.Apply();
+            File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
+            Destroy(tex);
+            yield return null;
+        }
+    }
+}
