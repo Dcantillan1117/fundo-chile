@@ -6,7 +6,8 @@ Se juega online con amigos usando un código de sala de 4 letras (la partida se 
 
 - Tablero 3D sobre una mesa en pleno fundo, con cielo, cordillera nevada, volcán humeante, lago, araucarias, álamos y nubes.
 - Fichas en 3D (moái, pingüino, llama, empanada, cóndor...) que avanzan casilla por casilla, dados que ruedan y casas y edificios que aparecen sobre el tablero.
-- Junto a cada propiedad hay una maqueta típica de su zona: desierto con cactus, observatorio en el Norte Chico, viñedos en el Valle Central, araucarias y volcán en el Sur, torres y glaciar en la Patagonia, playas, cerros con casitas de colores y los edificios de Santiago.
+- Las casillas especiales llevan un ícono impreso: ancla en los puertos, ampolleta y gota en los servicios, signo de pregunta en Fortuna, estrella en Cosas de Chile, monedas y auto en los impuestos.
+- Cuando una ficha avanza, la cámara se acerca y la sigue hasta que llega (se puede apagar con el botón "Seguir ficha").
 - Al hacer clic en una propiedad, su tarjeta muestra una foto real del lugar (fotos de Wikimedia Commons; autores y licencias en [CREDITOS-FOTOS.md](CREDITOS-FOTOS.md)).
 - Cámara: clic derecho y arrastrar para girar, rueda para acercar, Espacio para volver a la vista inicial (también hay vista aérea).
 - Modo **contra la máquina** con 1 a 5 rivales.

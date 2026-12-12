@@ -14,12 +14,17 @@ namespace FundoChile.View
 
         const float DefaultYaw = 0, DefaultPitch = 54, DefaultDistance = 17.5f;
         float curYaw, curPitch, curDist;
+        Vector3 curTarget;
+
+        // Si tiene valor, la cámara se acerca y sigue ese punto (la ficha que va avanzando).
+        public Vector3? follow;
         Camera cam;
 
         void Awake()
         {
             cam = GetComponent<Camera>();
             curYaw = yaw; curPitch = pitch; curDist = distance;
+            curTarget = target;
         }
 
         // Cámara de fondo: mira el horizonte (cielo, cordillera, volcán, lago) mientras la principal mira el tablero
@@ -78,12 +83,18 @@ namespace FundoChile.View
                 if (Input.GetKey(KeyCode.E)) yaw -= 60 * Time.deltaTime;
                 if (Input.GetKeyDown(KeyCode.Space) && !TypingInUI()) ResetView();
             }
+            bool following = follow.HasValue && !idleOrbit;
+            var wantTarget = following ? new Vector3(follow.Value.x, 0, follow.Value.z) : target;
+            float wantDist = following ? Mathf.Min(distance, 9.5f) : distance;
+            float wantPitch = following ? Mathf.Min(pitch, 47f) : pitch;
             float k = 1 - Mathf.Exp(-Time.deltaTime * 6);
+            float kf = 1 - Mathf.Exp(-Time.deltaTime * 3.2f); // acercarse y volver es más suave
             curYaw = Mathf.LerpAngle(curYaw, yaw, k);
-            curPitch = Mathf.Lerp(curPitch, pitch, k);
-            curDist = Mathf.Lerp(curDist, distance, k);
+            curPitch = Mathf.Lerp(curPitch, wantPitch, following || Mathf.Abs(curPitch - pitch) > 0.5f ? kf : k);
+            curDist = Mathf.Lerp(curDist, wantDist, following || Mathf.Abs(curDist - distance) > 0.3f ? kf : k);
+            curTarget = Vector3.Lerp(curTarget, wantTarget, kf);
             var rot = Quaternion.Euler(curPitch, curYaw, 0);
-            transform.position = target + rot * new Vector3(0, 0, -curDist);
+            transform.position = curTarget + rot * new Vector3(0, 0, -curDist);
             transform.rotation = rot;
             if (cam)
             {
@@ -101,7 +112,7 @@ namespace FundoChile.View
                 float look = Mathf.Lerp(3, 26, Mathf.InverseLerp(20, 89, curPitch));
                 float d = 30 + curDist * 0.6f;
                 var by = Quaternion.Euler(0, curYaw, 0);
-                back.transform.position = target + by * new Vector3(0, 6.5f, -d);
+                back.transform.position = curTarget + by * new Vector3(0, 6.5f, -d);
                 back.transform.rotation = Quaternion.Euler(look, curYaw, 0);
                 back.ResetProjectionMatrix();
                 var bm = back.projectionMatrix;

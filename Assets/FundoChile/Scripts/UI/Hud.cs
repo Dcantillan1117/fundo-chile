@@ -91,6 +91,13 @@ namespace FundoChile.UI
             Size(v1, 42, 42, 140, 140);
             var v2 = Button(bar.transform, "Vista aérea", () => app.Cam.TopView(), Style.Secondary, 17);
             Size(v2, 42, 42, 130, 130);
+            Button follow = null;
+            follow = Button(bar.transform, app.FollowPiece ? "Seguir ficha: sí" : "Seguir ficha: no", () =>
+            {
+                app.FollowPiece = !app.FollowPiece;
+                SetButtonText(follow, app.FollowPiece ? "Seguir ficha: sí" : "Seguir ficha: no");
+            }, Style.Secondary, 17);
+            Size(follow, 42, 42, 170, 170);
             moneyDot = Dot(bar.transform, Color.white, 30);
             moneyText = Label(bar.transform, "", 30, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
             Size(moneyText, 46, 46, 200, 200);

@@ -203,23 +203,6 @@ namespace FundoChile.View
                 var bandPos = inner * (depth / 2 - 0.17f) + Vector3.up * 0.075f;
                 var bandSize = side == "left" || side == "right" ? new Vector3(0.3f, 0.03f, along - 0.06f) : new Vector3(along - 0.06f, 0.03f, 0.3f);
                 Box(tile, bandPos, bandSize, Mat(GROUPS[sq.Group].Color, 0.3f));
-                // maqueta de la zona sobre el paño, justo al lado de la casilla
-                var mini = new GameObject("maqueta").transform;
-                mini.SetParent(tile, false);
-                var perp = Perp(inner);
-                float alongPos = Vector3.Dot(new Vector3(c.x, 0, c.z), perp);
-                // las que quedan junto a una esquina se corren hacia el medio del lado para no chocar con la vecina
-                var shift = Mathf.Abs(alongPos) > 3.5f ? -Mathf.Sign(alongPos) * perp * 0.33f : Vector3.zero;
-                mini.localPosition = inner * (depth / 2 + 0.29f) + shift + Vector3.up * 0.04f;
-                mini.localRotation = Quaternion.LookRotation(-inner, Vector3.up);
-                mini.localScale = Vector3.one * 1.1f;
-                ZoneMinis.Build(mini, sq.Group, i);
-                var hit = mini.gameObject.AddComponent<BoxCollider>();
-                hit.center = new Vector3(0, 0.12f, 0); // en unidades locales (ya escaladas)
-                hit.size = new Vector3(0.62f, 0.25f, 0.46f);
-                var mc = mini.gameObject.AddComponent<SquareClick>();
-                mc.Index = i;
-                mc.Board = this;
             }
 
             float txt = 0.135f;
@@ -232,13 +215,13 @@ namespace FundoChile.View
             {
                 string name = sq.Name;
                 int max = side == "left" || side == "right" ? 13 : 9;
-                Text3D(tile, Wrap(name, max), textCenter + Vector3.up * 0.065f + new Vector3(0, 0, 0.06f), txt, Hex("#1d2433"), TextAnchor.MiddleCenter, FontStyle.Bold);
-                string sub = sq.Price > 0 ? Fmt(sq.Price) : sq.Type == "tax" ? Fmt(sq.Amount) : null;
-                if (sq.Type == "card") IconCard(tile, sq.Deck, textCenter + new Vector3(0, 0.065f, -0.26f));
-                if (sq.Type == "port") Text3D(tile, "puerto", textCenter + new Vector3(0, 0.065f, -0.17f), 0.1f, Hex("#1e3a5f"), TextAnchor.MiddleCenter, FontStyle.Italic);
-                if (sq.Type == "utility") Text3D(tile, sq.Icon == "luz" ? "servicio" : "servicio", textCenter + new Vector3(0, 0.065f, -0.17f), 0.1f, Hex("#4b5563"), TextAnchor.MiddleCenter, FontStyle.Italic);
-                if (sq.Type == "tax") Text3D(tile, "impuesto", textCenter + new Vector3(0, 0.065f, -0.17f), 0.1f, Hex("#7a1a14"), TextAnchor.MiddleCenter, FontStyle.Italic);
-                if (sub != null) priceTexts[i] = Text3D(tile, sub, textCenter + new Vector3(0, 0.065f, -0.34f), 0.12f, Hex("#3b4252"));
+                string icon = TileIcons.For(sq);
+                float nameZ = icon != null ? 0.25f : 0.06f;
+                Text3D(tile, Wrap(name, max), textCenter + Vector3.up * 0.065f + new Vector3(0, 0, nameZ), txt, Hex("#1d2433"), TextAnchor.MiddleCenter, FontStyle.Bold);
+                string sub = sq.Price > 0 ? Fmt(sq.Price) : sq.Type == "tax" ? "Paga " + Fmt(sq.Amount) : null;
+                // ícono plano del tipo de casilla, como una calcomanía impresa en el tablero
+                if (icon != null) TileIcons.Place(tile, icon, textCenter + new Vector3(0, 0.0625f, -0.06f), 0.52f);
+                if (sub != null) priceTexts[i] = Text3D(tile, sub, textCenter + new Vector3(0, 0.065f, icon != null ? -0.39f : -0.34f), 0.12f, Hex("#3b4252"));
             }
 
             // bandera del dueño (se muestra cuando alguien la compra)
@@ -260,14 +243,6 @@ namespace FundoChile.View
         }
 
         static Vector3 Perp(Vector3 inner) => new Vector3(inner.z, 0, -inner.x);
-
-        void IconCard(Transform tile, string deck, Vector3 pos)
-        {
-            bool f = deck == "fortuna";
-            var card = Box(tile, pos, new Vector3(0.34f, 0.02f, 0.24f), Mat(f ? "#d52b1e" : "#163f80", 0.4f));
-            card.transform.localRotation = Quaternion.Euler(0, f ? -10 : 10, 0);
-            Text3D(tile, f ? "?" : "CL", pos + Vector3.up * 0.015f, 0.16f, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, f ? -10 : 10);
-        }
 
         void BuildCorner(Transform tile, int i)
         {
@@ -437,6 +412,25 @@ namespace FundoChile.View
                 Destroy(pieces[id].go);
                 pieces.Remove(id);
             }
+        }
+
+        // Posición de la ficha que va avanzando (la del jugador de turno si hay varias).
+        public bool MovingPiecePos(out Vector3 world)
+        {
+            world = default;
+            if (state == null) return false;
+            var cur = state.Current;
+            Piece best = null;
+            foreach (var p in state.players)
+            {
+                if (p.bankrupt || !pieces.TryGetValue(p.id, out var pc)) continue;
+                bool moving = pc.disp != p.pos || pc.queue.Count > 0 || pc.hopT < 1;
+                if (!moving) continue;
+                if (best == null || (cur != null && p.id == cur.id)) best = pc;
+            }
+            if (best == null) return false;
+            world = best.go.transform.position;
+            return true;
         }
 
         public int DisplayedPos(string playerId) => pieces.TryGetValue(playerId, out var p) ? p.disp : -1;

@@ -179,6 +179,14 @@ namespace FundoChile.App
         }
 
         // ---------- ciclo ----------
+        float followUntil;
+
+        public bool FollowPiece
+        {
+            get => PlayerPrefs.GetInt("fc:seguir", 1) == 1;
+            set { PlayerPrefs.SetInt("fc:seguir", value ? 1 : 0); PlayerPrefs.Save(); if (!value) Cam.follow = null; }
+        }
+
         void Update()
         {
             var s = State;
@@ -189,6 +197,14 @@ namespace FundoChile.App
                 if (wasMoving && !moving) stoppedAt = now;
                 if (!wasMoving && !moving && stoppedAt == 0) stoppedAt = now;
                 wasMoving = moving;
+
+                // la cámara sigue a la ficha mientras avanza y vuelve a la vista general al llegar
+                if (FollowPiece && s.status == "playing" && Board.MovingPiecePos(out var piecePos))
+                {
+                    Cam.follow = piecePos;
+                    followUntil = Time.unscaledTime + 1.1f;
+                }
+                else if (Time.unscaledTime > followUntil) Cam.follow = null;
 
                 // fin de turno automático: 5 s sin hacer nada después de que la ficha se detiene
                 long left = AutoEndLeft();

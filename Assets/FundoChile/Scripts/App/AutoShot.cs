@@ -11,6 +11,7 @@ namespace FundoChile.App
     public class AutoShot : MonoBehaviour
     {
         string dir;
+        int followShots;
 
         public static void MaybeStart(GameApp app)
         {
@@ -55,7 +56,15 @@ namespace FundoChile.App
                 var me = app.Me;
                 if (s != null && me != null && s.status == "playing" && s.Current?.id == me.id && !app.Board.Moving && !app.Screens.RevealBusy)
                 {
-                    if (s.phase == "roll") app.Act("roll", null, true);
+                    if (s.phase == "roll")
+                    {
+                        app.Act("roll", null, true);
+                        if (followShots < 2)
+                        {
+                            yield return new WaitForSeconds(1.0f);
+                            yield return Shot("seguir-" + followShots++);
+                        }
+                    }
                     else if (s.phase == "buy") app.Act(me.money >= BoardData.SQUARES[s.pending.square].Price ? "buy" : "pass", null, true);
                     else if (s.phase == "end" && me.money >= 0) app.Act("endTurn", null, true);
                 }
@@ -66,6 +75,11 @@ namespace FundoChile.App
                 }
                 yield return new WaitForSeconds(0.7f);
             }
+            app.Cam.TopView();
+            yield return new WaitForSeconds(2.5f);
+            yield return Shot("aerea");
+            app.Cam.ResetView();
+            yield return new WaitForSeconds(1.5f);
             app.Screens.Hud.OpenSquare(39);
             yield return new WaitForSeconds(0.8f);
             yield return Shot((n++) + "-casilla");
