@@ -49,6 +49,16 @@ namespace FundoChile.UI
         bool bannerPending;
         string shownCardKey, shownRentKey;
 
+        // al salir de una partida: olvida tarjetas, avisos y carteles para que la próxima parta limpia
+        public void ResetGame()
+        {
+            shownCardKey = shownRentKey = bannerKey = auctionKey = buyKey = null;
+            bannerPending = false;
+            revealUntil = 0;
+            Clear(revealRoot);
+            CloseModal();
+        }
+
         public void Init(GameApp a, Screens s, RectTransform r)
         {
             app = a;

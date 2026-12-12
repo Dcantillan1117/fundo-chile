@@ -124,10 +124,11 @@ namespace FundoChile.UI
             Size(practice, 56, 56, 200, 260, 1);
             SetBots(botCount);
 
-            var mode = Label(card.transform, app.OnlineAvailable
-                ? "Online: conectado a Firebase. Crea una sala y comparte el código."
-                : "Sin configuración de Firebase: solo puedes jugar contra la máquina. Mira el README para jugar online.", 16, Muted, TextAnchor.MiddleLeft, FontStyle.Italic);
-            Size(mode, 40, 40);
+            if (!app.OnlineAvailable)
+            {
+                var mode = Label(card.transform, "Sin configuración de Firebase: solo puedes jugar contra la máquina. Mira el README para jugar online.", 16, Muted, TextAnchor.MiddleLeft, FontStyle.Italic);
+                Size(mode, 40, 40);
+            }
 
             var help = Label(homeRoot, "Clic derecho + arrastrar: girar la cámara  ·  Rueda: acercar  ·  Espacio: vista inicial", 18, Alpha(Color.white, 0.85f), TextAnchor.LowerRight);
             Place(help.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-30, 24), new Vector2(1000, 30));

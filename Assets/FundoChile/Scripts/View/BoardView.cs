@@ -300,7 +300,15 @@ namespace FundoChile.View
         public void SetState(GameState s)
         {
             state = s;
-            if (s == null) return;
+            if (s == null)
+            {
+                // se salió de la partida: la próxima parte de cero (sin fichas en sus casillas viejas)
+                foreach (var pc in pieces.Values) Destroy(pc.go);
+                pieces.Clear();
+                dice.ResetRoll();
+                Moving = false;
+                return;
+            }
             for (int i = 0; i < 40; i++)
             {
                 if (flags[i] == null) continue;
@@ -316,6 +324,9 @@ namespace FundoChile.View
             SyncBuildings(s);
             SyncPieces(s);
             if (jailBars) jailBars.SetActive(true);
+            // al tiro, no en el próximo paso: si no, por un instante parece que nada se mueve
+            // y la tarjeta o la ventana de compra aparecen antes de tiempo
+            RefreshMoving();
         }
 
         void SyncBuildings(GameState s)
@@ -461,6 +472,7 @@ namespace FundoChile.View
                 StepAll();
             }
             UpdatePieceTransforms();
+            RefreshMoving();
 
             int landed = state.lastLanded ?? -1;
             bool show = landed >= 0 && !Moving && state.status == "playing";
@@ -521,7 +533,12 @@ namespace FundoChile.View
                 if (fwd == 1 || (fwd > 12 && fwd == 2)) next = target;
                 MovePiece(pc, next, false);
             }
-            // "en movimiento" incluye el último salto en el aire: nada aparece hasta que la ficha aterriza
+            RefreshMoving();
+        }
+
+        // "en movimiento" incluye los dados y el último salto en el aire: nada aparece hasta que la ficha aterriza
+        void RefreshMoving()
+        {
             Moving = dice.Rolling || state.players.Any(p => !p.bankrupt && pieces.TryGetValue(p.id, out var pc) && (pc.disp != p.pos || pc.queue.Count > 0 || pc.hopT < 1));
         }
 

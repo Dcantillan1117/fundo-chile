@@ -132,6 +132,7 @@ namespace FundoChile.App
 
         public void PlayPractice(string name, int bots)
         {
+            if (Room != null) Exit(); // por si quedaba una partida abierta
             Practice = new LocalBackend(); // cada práctica parte de cero
             Backend = Practice;
             const string code = "PRAC";
@@ -158,6 +159,7 @@ namespace FundoChile.App
             Room = null;
             State = null;
             Board.SetState(null);
+            Screens.Hud?.ResetGame();
             Screens.Show();
             StateChanged?.Invoke();
         }

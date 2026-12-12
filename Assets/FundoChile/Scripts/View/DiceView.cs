@@ -90,6 +90,20 @@ namespace FundoChile.View
         public bool Rolling => Time.time < BusyUntil;
         public Vector3 Center => (dice[0].position + dice[1].position) * 0.5f;
 
+        // partida nueva: olvida la tirada anterior y esconde dados y resultado
+        public void ResetRoll()
+        {
+            shownRoll = -1;
+            BusyUntil = 0;
+            rollStart = -10;
+            foreach (var d in dice) if (d) d.gameObject.SetActive(false);
+            if (resultText != null)
+            {
+                resultText.gameObject.SetActive(false);
+                resultSub.gameObject.SetActive(false);
+            }
+        }
+
         public void Show(int[] values, int rollId)
         {
             if (values == null || values.Length < 2)
