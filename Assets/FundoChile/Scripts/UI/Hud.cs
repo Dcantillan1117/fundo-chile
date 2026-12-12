@@ -42,8 +42,11 @@ namespace FundoChile.UI
         InputField bidField;
         string auctionKey, buyKey;
 
-        public bool RevealBusy => revealUntil > Time.unscaledTime;
+        // ocupado mientras hay una tarjeta, un aviso o el cartel de turno en pantalla, o uno por aparecer
+        public bool RevealBusy => revealUntil > Time.unscaledTime || bannerPending;
         float revealUntil;
+        string bannerKey;
+        bool bannerPending;
         string shownCardKey, shownRentKey;
 
         public void Init(GameApp a, Screens s, RectTransform r)
@@ -415,6 +418,7 @@ namespace FundoChile.UI
             UpdateBuy(s, me);
             UpdateAuction(s, me);
             UpdateReveal(s);
+            UpdateTurnBanner(s, me);
             // el panel muestra "la ficha va avanzando": refresca cuando cambia
             int phase = app.Board.DiceRolling ? 2 : app.Board.Moving ? 1 : 0;
             if (phase != lastPhase)
@@ -618,11 +622,14 @@ namespace FundoChile.UI
             if (card != null)
             {
                 string key = $"{s.code}:{s.rollId}:{card.from}:{card.text}";
-                bool ready = board.DisplayedPos(card.playerId) == card.from || !board.Moving;
+                // la tarjeta se levanta recién cuando la ficha aterriza en la casilla de Fortuna / Cosas de Chile
+                bool ready = board.Arrived(card.playerId, card.from) || (!board.Moving && board.DisplayedPos(card.playerId) != card.from);
                 if (key != shownCardKey && ready)
                 {
                     shownCardKey = key;
-                    ShowCard(card.deck, card.deck == "fortuna" ? "Fortuna" : "Cosas de Chile", Plain(card.text), card.player, null);
+                    // se levanta, se lee 2 s y se va justo cuando la ficha retoma el viaje
+                    ShowCard(card.deck, card.deck == "fortuna" ? "Fortuna" : "Cosas de Chile", Plain(card.text), card.player, null,
+                        FundoChile.View.BoardView.CardHoldSeconds + 0.5f);
                 }
             }
             var rent = s.lastRent != null && s.lastRent.rollId == s.rollId ? s.lastRent : null;
@@ -637,12 +644,63 @@ namespace FundoChile.UI
                     var owner = s.Get(rent.ownerId);
                     ShowCard("rent", "Arriendo pagado",
                         $"<b><color={payer?.color}>{payer?.name}</color></b> le paga a <b><color={owner?.color}>{owner?.name}</color></b>",
-                        "por " + SQUARES[rent.square].Name, Fmt(rent.amount));
+                        "por " + SQUARES[rent.square].Name, Fmt(rent.amount), 3.2f);
                 }
             }
         }
 
-        void ShowCard(string deck, string title, string text, string footer, string big)
+        // ---------- cartel "Turno de ..." ----------
+        // Aparece cuando cambia el turno, pero solo después de que terminó todo lo de la jugada anterior
+        // (ficha detenida, tarjetas y avisos cerrados). Mientras se ve, nadie puede tirar los dados.
+        void UpdateTurnBanner(GameState s, Player me)
+        {
+            var cur = s.Current;
+            if (s.status != "playing" || cur == null) { bannerPending = false; return; }
+            string key = s.code + ":" + s.turn + ":" + cur.id;
+            if (key == bannerKey) { bannerPending = false; return; }
+            bannerPending = true;
+            if (app.Board.Moving || revealUntil > Time.unscaledTime) return;
+            bannerKey = key;
+            bannerPending = false;
+            bool mine = cur.id == me.id;
+            var rt = Rect("cartel turno", revealRoot);
+            rt.anchorMin = new Vector2(0, 0.5f);
+            rt.anchorMax = new Vector2(1, 0.5f);
+            rt.sizeDelta = new Vector2(0, 120);
+            rt.anchoredPosition = new Vector2(0, 60);
+            var bg = Panel(rt, new Color(0.04f, 0.09f, 0.19f, 0.82f), "fondo", null);
+            bg.sprite = null;
+            bg.raycastTarget = false;
+            Stretch(bg.rectTransform);
+            var stripe = Panel(rt, Hex(cur.color), "color", null);
+            stripe.sprite = null;
+            stripe.rectTransform.anchorMin = new Vector2(0, 0);
+            stripe.rectTransform.anchorMax = new Vector2(1, 0);
+            stripe.rectTransform.pivot = new Vector2(0.5f, 0);
+            stripe.rectTransform.sizeDelta = new Vector2(0, 6);
+            var row = Rect("fila", rt);
+            Stretch(row);
+            HStack(row, 18, 0);
+            var hl = row.GetComponent<HorizontalLayoutGroup>();
+            hl.childAlignment = TextAnchor.MiddleCenter;
+            var icon = new GameObject("ficha", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            icon.transform.SetParent(row, false);
+            icon.sprite = FundoChile.View.TokenIcons.Get(cur.token);
+            icon.preserveAspect = true;
+            Size(icon, 92, 92, 92, 92);
+            var txt = Label(row, mine ? "<b>¡Es tu turno!</b>" : $"Turno de <b><color={cur.color}>{cur.name}</color></b>", 46, Color.white, TextAnchor.MiddleLeft);
+            txt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            Size(txt, 92, 92, txt.preferredWidth + 10, txt.preferredWidth + 10);
+            rt.gameObject.AddComponent<TurnBanner>().Setup(BannerSeconds);
+            FundoChile.View.BoardView.Log("cartel: turno de " + cur.name);
+            BannersShown++;
+            revealUntil = Time.unscaledTime + BannerSeconds;
+        }
+
+        const float BannerSeconds = 1.6f;
+        public static int CardsShown, BannersShown; // para la prueba automática
+
+        void ShowCard(string deck, string title, string text, string footer, string big, float seconds)
         {
             Clear(revealRoot);
             var cam = Camera.main;
@@ -680,8 +738,10 @@ namespace FundoChile.UI
             if (footer != null) Label(body, footer, 20, Muted, TextAnchor.MiddleCenter, FontStyle.Italic).gameObject.AddComponent<LayoutElement>().preferredHeight = 28;
 
             var anim = cardRt.gameObject.AddComponent<CardFlip>();
-            anim.Setup(from, back.gameObject, front.gameObject, 4.5f);
-            revealUntil = Time.unscaledTime + 4.5f;
+            anim.Setup(from, back.gameObject, front.gameObject, seconds);
+            FundoChile.View.BoardView.Log($"tarjeta {title}: {text}");
+            if (deck != "rent") CardsShown++;
+            revealUntil = Time.unscaledTime + seconds;
         }
 
         // ---------- ventanas ----------
@@ -780,6 +840,42 @@ namespace FundoChile.UI
     }
 
     // La tarjeta sale del mazo, se da vuelta en el aire y queda al frente; después se va.
+    // El cartel entra deslizándose, se queda y sale hacia el otro lado.
+    public class TurnBanner : MonoBehaviour
+    {
+        float t, life;
+        RectTransform rt;
+        CanvasGroup cg;
+
+        public void Setup(float seconds)
+        {
+            life = seconds;
+            rt = (RectTransform)transform;
+            cg = gameObject.AddComponent<CanvasGroup>();
+            cg.blocksRaycasts = false;
+            Apply();
+        }
+
+        void Update()
+        {
+            t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
+            Apply();
+            if (t >= life) Destroy(gameObject);
+        }
+
+        void Apply()
+        {
+            const float io = 0.3f;
+            float a = t < io ? t / io : t > life - io ? (life - t) / io : 1;
+            a = Mathf.Clamp01(a);
+            float e = 1 - Mathf.Pow(1 - a, 3);
+            float dir = t < io ? -1 : 1;
+            cg.alpha = e;
+            var p = rt.anchoredPosition;
+            rt.anchoredPosition = new Vector2(dir * (1 - e) * 220, p.y);
+        }
+    }
+
     public class CardFlip : MonoBehaviour
     {
         Vector2 from;

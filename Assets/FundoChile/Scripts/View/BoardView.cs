@@ -434,12 +434,18 @@ namespace FundoChile.View
             return true;
         }
 
-        public const float CardHoldSeconds = 4.6f; // lo que dura la tarjeta en pantalla (ver Hud.ShowCard)
+        // la tarjeta tarda CardLiftSeconds en levantarse y darse vuelta; después quedan CardReadSeconds para leerla
+        // antes de que la ficha siga (si la tarjeta la mueve)
+        public const float CardLiftSeconds = 1.1f;
+        public const float CardHoldSeconds = CARD_HOLD_MS / 1000f; // levantar + 2 s de lectura (mismo valor que usa el motor)
 
         public bool DiceRolling => dice != null && dice.Rolling;
         public Vector3 DiceCenter => dice.Center;
 
         public int DisplayedPos(string playerId) => pieces.TryGetValue(playerId, out var p) ? p.disp : -1;
+
+        // true cuando la ficha ya aterrizó (salto terminado) en esa casilla
+        public bool Arrived(string playerId, int pos) => pieces.TryGetValue(playerId, out var p) && p.disp == pos && p.hopT >= 1;
 
         float stepTimer;
 
@@ -483,7 +489,8 @@ namespace FundoChile.View
                     continue;
                 }
                 // por partes: mientras los dados están en el aire (o mostrando el resultado) ninguna ficha se mueve
-                if (dice.Rolling || now < pc.holdUntil) continue;
+                // y cada salto termina de aterrizar antes de que parta el siguiente
+                if (dice.Rolling || now < pc.holdUntil || pc.hopT < 1) continue;
                 PathStop stop = pc.queue.Count > 0 ? pc.queue[0] : null;
                 int target = stop != null ? stop.pos : p.pos;
                 if (pc.disp == target)
@@ -514,11 +521,17 @@ namespace FundoChile.View
                 if (fwd == 1 || (fwd > 12 && fwd == 2)) next = target;
                 MovePiece(pc, next, false);
             }
-            Moving = dice.Rolling || state.players.Any(p => !p.bankrupt && pieces.TryGetValue(p.id, out var pc) && (pc.disp != p.pos || pc.queue.Count > 0));
+            // "en movimiento" incluye el último salto en el aire: nada aparece hasta que la ficha aterriza
+            Moving = dice.Rolling || state.players.Any(p => !p.bankrupt && pieces.TryGetValue(p.id, out var pc) && (pc.disp != p.pos || pc.queue.Count > 0 || pc.hopT < 1));
         }
+
+        // registro de la secuencia (solo lo activa la prueba automática)
+        public static bool Trace;
+        public static void Log(string what) { if (Trace) Debug.Log($"[flujo] {Time.time:0.00} {what}"); }
 
         void MovePiece(Piece pc, int to, bool jump)
         {
+            Log($"ficha {pc.go.name} {pc.disp}->{to}{(jump ? " (salto)" : "")}");
             pc.from = pc.go.transform.localPosition;
             pc.disp = to;
             pc.hopT = 0;

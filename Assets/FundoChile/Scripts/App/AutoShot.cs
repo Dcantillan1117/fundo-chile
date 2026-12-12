@@ -26,6 +26,7 @@ namespace FundoChile.App
         {
             Directory.CreateDirectory(dir);
             var app = GameApp.I;
+            FundoChile.View.BoardView.Trace = true;
             yield return new WaitForSeconds(0.45f);
             yield return Shot("0-intro-a");
             yield return new WaitForSeconds(1.2f);
@@ -52,7 +53,8 @@ namespace FundoChile.App
             yield return new WaitForSeconds(2.5f);
             for (int f = 0; f < 6; f++) yield return Shot("parpadeo-" + f);
             // juega solo unos turnos: compra todo lo que pueda
-            float until = Time.time + 70;
+            StartCoroutine(WatchCard());
+            float until = Time.time + 120;
             int n = 4;
             float next = Time.time + 8;
             while (Time.time < until)
@@ -95,6 +97,23 @@ namespace FundoChile.App
             yield return new WaitForSeconds(0.8f);
             yield return Shot((n++) + "-casilla");
             Application.Quit();
+        }
+
+        // la primera tarjeta de Fortuna / Cosas de Chile: cuadros seguidos para revisar el orden
+        // (llega la ficha, se levanta la tarjeta, 2 s de lectura, la ficha sigue)
+        IEnumerator WatchCard()
+        {
+            int b0 = FundoChile.UI.Hud.BannersShown;
+            while (FundoChile.UI.Hud.BannersShown == b0) yield return null;
+            yield return new WaitForSeconds(0.5f);
+            yield return Shot("cartel-turno");
+            int c0 = FundoChile.UI.Hud.CardsShown;
+            while (FundoChile.UI.Hud.CardsShown == c0) yield return null;
+            for (int f = 0; f < 10; f++)
+            {
+                yield return Shot("tarjeta-" + f);
+                yield return new WaitForSeconds(0.45f);
+            }
         }
 
         IEnumerator Shot(string name)

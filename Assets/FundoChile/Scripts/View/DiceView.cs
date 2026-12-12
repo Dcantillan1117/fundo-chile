@@ -125,6 +125,7 @@ namespace FundoChile.View
             }
             rollStart = Time.time;
             BusyUntil = rollStart + rollLength + HOLD;
+            BoardView.Log($"dados lanzados {values[0]}+{values[1]}, quietos en {rollLength:0.00}s");
             ShowResult(values, false);
         }
 
@@ -210,6 +211,7 @@ namespace FundoChile.View
                 if (u >= 1 && resultAt < rollStart)
                 {
                     resultAt = Time.time;
+                    BoardView.Log("dados quietos, resultado visible");
                     resultText.gameObject.SetActive(true);
                     resultSub.gameObject.SetActive(true);
                 }

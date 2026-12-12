@@ -46,7 +46,7 @@ namespace FundoChile.Core
         public const long AUCTION_EXTEND_MS = 6000;
         // Tiempos de la animación de la jugada (el motor los usa para no cortar el turno antes de que termine).
         public const long STEP_MS = 280;
-        public const long CARD_HOLD_MS = 2600;
+        public const long CARD_HOLD_MS = 3100; // la tarjeta se levanta (1,1 s) y se lee (2 s) antes de que la ficha siga
         public const long JUMP_MS = 600;
         public const int MORTGAGE_LAPS = 3;
 
