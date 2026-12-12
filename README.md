@@ -12,6 +12,18 @@ Se juega online con amigos usando un código de sala de 4 letras (la partida se 
 - Cámara: clic derecho y arrastrar para girar, rueda para acercar, Espacio para volver a la vista inicial (también hay vista aérea).
 - Modo **contra la máquina** con 1 a 5 rivales.
 
+## Descargar y jugar
+
+1. Entra a [**Releases**](https://github.com/Dcantillan1117/fundo-chile/releases/latest) y descarga `FundoChile-Setup-<versión>.exe`.
+2. Ábrelo e instala. No pide permisos de administrador: se instala en tu usuario y deja un acceso directo en el menú Inicio (y en el escritorio si lo marcas).
+3. Si Windows muestra "Windows protegió su PC", haz clic en **Más información → Ejecutar de todas formas**. Aparece porque el instalador no está firmado con un certificado pagado; no es un virus.
+4. Abre Fundo Chile, escribe tu nombre y:
+   - **Crear sala online** y comparte el código de 4 letras con tus amigos, o
+   - **Unirse** con el código que te pasaron, o
+   - **Jugar contra la máquina**, sin internet.
+
+Para desinstalar: Configuración de Windows → Aplicaciones → Fundo Chile → Desinstalar.
+
 ## Reglas rápidas
 
 - Empiezas con $1.500.000 y cobras $200.000 cada vez que pasas por la **Salida**.
@@ -126,6 +138,22 @@ Desde la consola:
 
 Todo (tablero, fichas, paisaje e interfaz) se genera por código al iniciar, así que no hay que armar nada a mano en la escena.
 
+## Crear el instalador (para publicar una versión nueva)
+
+Necesitas Unity 6000.3.28f1, [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`) y el archivo `Assets/FundoChile/Resources/FundoConfig.json` con la URL de Firebase (sin él, el instalador sale sin modo online). Desde la raíz del repo:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\crear-instalador.ps1 -Version 1.1
+```
+
+Compila el juego sin abrir ventanas y deja `Build\Instalador\FundoChile-Setup-1.1.exe`. Para publicarlo:
+
+```powershell
+gh release create v1.1 Build\Instalador\FundoChile-Setup-1.1.exe --title "Fundo Chile 1.1" --notes "Qué cambió"
+```
+
+El instalador no se sube al repositorio (la carpeta `Build` está ignorada): va como archivo adjunto de la versión en Releases.
+
 ## Configurar Firebase (una sola vez, solo para crear una base de datos nueva)
 
 1. Entra a https://console.firebase.google.com y crea un proyecto (Google Analytics no es necesario).
@@ -148,4 +176,5 @@ Assets/FundoChile/Scripts/View/   tablero, fichas, dados, paisaje y cámara
 Assets/FundoChile/Scripts/UI/     pantallas: inicio, sala, partida y ventanas
 Assets/FundoChile/Editor/         preparar el proyecto y compilar para Windows
 EngineTests/                      pruebas del motor (dotnet)
+installer/                        instalador de Windows (Inno Setup) y script para armarlo
 ```
