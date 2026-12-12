@@ -25,11 +25,95 @@ Se juega online con amigos usando un código de sala de 4 letras (la partida se 
 - Los botones de tirar dados y terminar turno están en el centro del tablero. Cuando alguien paga arriendo, aparece un aviso con el monto.
 - Si después de tirar (y de que termine la animación de la ficha) no haces nada por 5 segundos, el turno termina solo.
 
-## Abrir y compilar
+## Instalar el proyecto en tu PC (colaboradores)
 
-1. Abre la carpeta del repositorio con Unity Hub (versión **6000.3.28f1**).
-2. Para jugar online, copia `FundoConfig.example.json` a `Assets/FundoChile/Resources/FundoConfig.json` y pon la URL de tu Realtime Database (ver abajo). Ese archivo no se sube a git. Sin él solo funciona el modo contra la máquina.
-3. En el editor: menú **Fundo Chile → Compilar para Windows**. El juego queda en `Build/Windows/FundoChile.exe`; esa carpeta completa es la que se comparte con los amigos.
+Pasos para dejar el proyecto funcionando en un PC con Windows 10 u 11, partiendo de cero.
+
+### 1. Aceptar la invitación al repositorio
+
+El repositorio es privado. Acepta la invitación que llegó a tu correo, o entra a https://github.com/Dcantillan1117/fundo-chile con tu cuenta de GitHub y acéptala ahí.
+
+### 2. Instalar Git
+
+Descárgalo de https://git-scm.com/download/win e instálalo con las opciones por defecto. También se puede instalar desde PowerShell:
+
+```powershell
+winget install --id Git.Git -e
+```
+
+### 3. Clonar el repositorio
+
+En PowerShell, ubícate en la carpeta donde quieras dejar el proyecto y ejecuta:
+
+```powershell
+git clone https://github.com/Dcantillan1117/fundo-chile.git
+```
+
+La primera vez se abre una ventana para iniciar sesión en GitHub (como el repositorio es privado, tiene que ser con la cuenta que aceptó la invitación).
+
+### 4. Instalar Unity Hub y Unity 6000.3.28f1
+
+1. Descarga Unity Hub desde https://unity.com/download, instálalo e inicia sesión (una cuenta Unity gratuita sirve, con licencia **Personal**).
+2. Instala **exactamente** la versión **6000.3.28f1**, que es la que usa el proyecto. La forma más fácil es pegar este link en el navegador con Unity Hub abierto:
+
+   ```
+   unityhub://6000.3.28f1/8f082d2fe476
+   ```
+
+   También puedes buscarla en el [archivo de versiones de Unity](https://unity.com/releases/editor/archive). En los módulos no hace falta agregar nada: el soporte para compilar en Windows ya viene incluido. Visual Studio es opcional, para editar el código con autocompletado.
+
+### 5. Abrir el proyecto
+
+1. En Unity Hub: **Projects → Add → Add project from disk** y elige la carpeta `fundo-chile` que clonaste.
+2. Ábrelo. La primera vez se demora varios minutos porque Unity arma la carpeta `Library` (esa carpeta es local y no se sube a git).
+3. Abre la escena `Assets/FundoChile/Scenes/Main.unity` y presiona **Play**. Todo el juego (tablero, paisaje e interfaz) se arma solo al iniciar.
+
+### 6. Configurar el modo online
+
+Sin este paso el juego funciona, pero solo contra la máquina.
+
+1. Pídele a Dcantillan1117 la URL de la base de datos de Firebase. Te la tiene que pasar por interno, porque no se sube al repositorio.
+2. Copia `FundoConfig.example.json` a `Assets/FundoChile/Resources/FundoConfig.json` y reemplaza la URL de ejemplo por la que te pasaron:
+
+   ```json
+   { "databaseURL": "https://...firebaseio.com" }
+   ```
+
+   Ese archivo está en `.gitignore`, así que no se sube a git aunque hagas `git add -A`.
+
+### 7. Trabajar con git
+
+Antes de empezar, baja los cambios nuevos:
+
+```powershell
+git pull
+```
+
+Para subir tus cambios, haz cada cambio en una rama propia y abre un pull request en GitHub, así nadie pisa el trabajo del otro:
+
+```powershell
+git checkout -b mi-cambio
+git add -A
+git commit -m "Describe lo que cambiaste"
+git push -u origin mi-cambio
+```
+
+Cierra Unity antes de un `git pull` que traiga muchos cambios. Las carpetas `Library`, `Temp`, `Logs`, `UserSettings` y `Build` son locales y git las ignora.
+
+### 8. Pruebas del motor (opcional)
+
+Las reglas del juego tienen pruebas que se corren fuera de Unity. Necesitan el SDK de .NET 11 (https://dotnet.microsoft.com/download):
+
+```powershell
+cd EngineTests
+dotnet run -c Release
+```
+
+Tienen que terminar con `OK: todas las pruebas pasaron`.
+
+## Compilar el juego para Windows
+
+En el editor: menú **Fundo Chile → Compilar para Windows**. El juego queda en `Build/Windows/FundoChile.exe`; esa carpeta completa es la que se comparte con los amigos para jugar (si tenía `FundoConfig.json` al compilar, el .exe ya viene con el modo online).
 
 Desde la consola:
 
@@ -39,14 +123,7 @@ Desde la consola:
 
 Todo (tablero, fichas, paisaje e interfaz) se genera por código al iniciar, así que no hay que armar nada a mano en la escena.
 
-Pruebas del motor del juego (necesitan el SDK de .NET):
-
-```
-cd EngineTests
-dotnet run -c Release
-```
-
-## Configurar Firebase (una sola vez)
+## Configurar Firebase (una sola vez, solo para crear una base de datos nueva)
 
 1. Entra a https://console.firebase.google.com y crea un proyecto (Google Analytics no es necesario).
 2. En el menú: **Compilación → Realtime Database → Crear base de datos**. Elige la ubicación que quieras y parte en **modo bloqueado**.
