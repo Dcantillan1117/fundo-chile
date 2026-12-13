@@ -16,12 +16,15 @@ namespace FundoChile.EditorTools
     public static class FundoFonts
     {
         const string FontsDir = "Assets/FundoChile/Fonts";
-        const string OutDir = "Assets/FundoChile/Fonts/TMP";
+        // en Resources/Fonts & Materials: así el juego las carga por nombre y sirven las etiquetas <font="...">
+        const string OutParent = "Assets/FundoChile/Resources";
+        const string OutDir = OutParent + "/Fonts & Materials";
 
         // archivo, tamaño del atlas, tamaño de muestreo inicial (baja solo si no cabe todo)
         static readonly (string file, int atlas, int size)[] Fonts =
         {
             ("CormorantGaramond/CormorantGaramond-Regular.ttf", 1024, 96),
+            ("CormorantGaramond/CormorantGaramond-SemiBold.ttf", 1024, 96),
             ("CormorantGaramond/CormorantGaramond-Italic.ttf", 1024, 96),
             ("Fredoka/Fredoka-SemiBold.ttf", 1024, 96),
             ("Fredoka/Fredoka-Bold.ttf", 1024, 96),
@@ -65,7 +68,7 @@ namespace FundoChile.EditorTools
                 if (Application.isBatchMode) EditorApplication.Exit(1);
                 return;
             }
-            if (!AssetDatabase.IsValidFolder(OutDir)) AssetDatabase.CreateFolder(FontsDir, "TMP");
+            if (!AssetDatabase.IsValidFolder(OutDir)) AssetDatabase.CreateFolder(OutParent, "Fonts & Materials");
             string chars = Charset();
             foreach (var (file, atlas, size) in Fonts)
             {

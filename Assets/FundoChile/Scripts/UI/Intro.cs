@@ -3,11 +3,13 @@
 // y motas doradas que flotan. Aparece lento, se queda un momento y el texto se apaga; después el
 // negro se aclara mientras la cámara baja desde el cielo hasta el tablero y al final entra el menú.
 // Un clic o cualquier tecla la salta (la salida se acelera; un segundo clic la acelera más).
+// Letra: Cormorant Garamond incluida en el juego (TextMeshPro), igual en todos los PC.
 //
 // Todo se anima solo con transparencia (nada se escala) para que el texto se vea nítido,
 // y el resplandor y la línea usan texturas generadas en alta resolución con un poco de ruido
 // para que los degradados no se vean a escalones.
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using static FundoChile.UI.UIKit;
@@ -54,20 +56,6 @@ namespace FundoChile.UI
             intro.cam = cam;
             intro.menu = menu;
             intro.Build(canvas);
-        }
-
-        // Letra serif del sistema (Windows trae Palatino Linotype); si no está, la de siempre.
-        static Font serif;
-        static Font Serif
-        {
-            get
-            {
-                if (serif) return serif;
-                try { serif = UnityEngine.Font.CreateDynamicFontFromOSFont(new[] { "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman" }, 64); }
-                catch { serif = null; }
-                if (!serif) serif = UIKit.Font;
-                return serif;
-            }
         }
 
         void Build(Canvas canvas)
@@ -121,18 +109,18 @@ namespace FundoChile.UI
             Place(title, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1600, 400));
 
             var a = Tracked(title, new Vector2(0, 112), 0.35f,
-                new Seg("A", 30, Alpha(Muted, 0.75f), FontStyle.Italic));
+                new Seg("A", 30, Alpha(Muted, 0.75f), Fuentes.PresentacionCursiva));
             a.name = "a";
 
             var names = Tracked(title, new Vector2(0, 22), 0.16f,
-                new Seg("OSITO", 104, Paper, FontStyle.Normal),
-                new Seg(" ", 104, Paper, FontStyle.Normal),
-                new Seg("&", 118, Ember, FontStyle.Italic),
-                new Seg(" ", 104, Paper, FontStyle.Normal),
-                new Seg("SEON", 104, Paper, FontStyle.Normal));
+                new Seg("OSITO", 104, Paper, Fuentes.PresentacionGruesa),
+                new Seg(" ", 104, Paper, Fuentes.PresentacionGruesa),
+                new Seg("&", 118, Ember, Fuentes.PresentacionCursiva),
+                new Seg(" ", 104, Paper, Fuentes.PresentacionGruesa),
+                new Seg("SEON", 104, Paper, Fuentes.PresentacionGruesa));
 
             // la "A" va justo encima del "&" (que no queda al centro: OSITO es más ancho que SEON)
-            foreach (var letter in names.GetComponentsInChildren<Text>())
+            foreach (var letter in names.GetComponentsInChildren<TextMeshProUGUI>())
                 if (letter.text == "&")
                     a.anchoredPosition = new Vector2(names.anchoredPosition.x + letter.rectTransform.anchoredPosition.x + AmpLean, a.anchoredPosition.y);
 
@@ -146,12 +134,12 @@ namespace FundoChile.UI
             Place(line.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -50), new Vector2(0, 2));
 
             Tracked(sub, new Vector2(0, -96), 0.62f,
-                new Seg("PRODUCTION", 24, Alpha(Muted, 0.8f), FontStyle.Normal));
+                new Seg("PRODUCTION", 24, Alpha(Muted, 0.8f), Fuentes.Presentacion));
 
             var skipRect = Rect("saltar", root);
             skipGroup = skipRect.gameObject.AddComponent<CanvasGroup>();
             Place(skipRect, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-36, 28), new Vector2(600, 30));
-            var skip = Label(skipRect, "clic o cualquier tecla para saltar", 15, new Color(1, 1, 1, 0.3f), TextAnchor.LowerRight);
+            var skip = Fuentes.Label(skipRect, "clic o cualquier tecla para saltar", Fuentes.Texto, 16, new Color(1, 1, 1, 0.3f), TextAlignmentOptions.BottomRight);
             Stretch(skip.rectTransform);
 
             Apply();
@@ -162,8 +150,8 @@ namespace FundoChile.UI
             public readonly string text;
             public readonly int size;
             public readonly Color color;
-            public readonly FontStyle style;
-            public Seg(string text, int size, Color color, FontStyle style) { this.text = text; this.size = size; this.color = color; this.style = style; }
+            public readonly TMP_FontAsset font;
+            public Seg(string text, int size, Color color, TMP_FontAsset font) { this.text = text; this.size = size; this.color = color; this.font = font; }
         }
 
         // Texto con espaciado entre letras: cada letra va por separado, centrada en "pos".
@@ -173,15 +161,14 @@ namespace FundoChile.UI
             var row = Rect("fila", parent);
             Place(row, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(10, 10));
 
-            var letters = new List<(Text txt, float w, float gap)>();
+            var letters = new List<(TextMeshProUGUI txt, float w, float gap)>();
             float total = 0;
             foreach (var s in segs)
                 foreach (char ch in s.text)
                 {
-                    var txt = Label(row, ch.ToString(), s.size, s.color, TextAnchor.MiddleCenter, s.style, "letra");
-                    txt.font = Serif;
-                    txt.horizontalOverflow = HorizontalWrapMode.Overflow;
-                    float w = ch == ' ' ? s.size * 0.28f : txt.preferredWidth;
+                    var txt = Fuentes.Label(row, ch.ToString(), s.font, s.size, s.color, TextAlignmentOptions.Center, "letra");
+                    txt.textWrappingMode = TextWrappingModes.NoWrap;
+                    float w = ch == ' ' ? s.size * 0.28f : txt.GetPreferredValues(ch.ToString()).x;
                     float gap = s.size * tracking;
                     letters.Add((txt, w, gap));
                     total += w + gap;
