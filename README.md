@@ -178,3 +178,7 @@ Assets/FundoChile/Editor/         preparar el proyecto y compilar para Windows
 EngineTests/                      pruebas del motor (dotnet)
 installer/                        instalador de Windows (Inno Setup) y script para armarlo
 ```
+
+## Guía de estilo
+
+Colores, letras, tamaños, espacios, bordes y sombras del juego: [GUIA-DE-ESTILO.md](GUIA-DE-ESTILO.md). Los colores se usan siempre desde `Paleta.cs`.
