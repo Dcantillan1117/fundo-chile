@@ -243,23 +243,24 @@ namespace FundoChile.View
 
         static Vector3 Perp(Vector3 inner) => new Vector3(inner.z, 0, -inner.x);
 
-        // Contenido de una casilla común. Todo se lee con el tablero de frente (texto sin girar): la franja
-        // de la zona va en el borde que mira al centro y en el resto se apilan, centrados, el nombre, el ícono
-        // y el precio. Las alturas se miden del texto real, así un nombre en dos líneas nunca pisa el ícono.
+        // Contenido de una casilla común. Como en los tableros clásicos, cada lado se lee desde afuera:
+        // la parte de arriba del texto apunta al centro del tablero (abajo se lee derecho, a la izquierda
+        // girado, arriba al revés). Todo se arma en un marco local "contenido" girado así, donde +z es el centro:
+        // la franja de la zona queda en el borde de arriba y el nombre, el ícono y el precio se apilan debajo.
+        // Las alturas se miden del texto real, así un nombre en dos líneas nunca pisa el ícono.
         const float NameSize = 0.14f, NameMinSize = 0.105f, PriceSize = 0.115f;
 
         void LayTileContent(Transform tile, int i, SquareInfo sq, float w, float d, Vector3 inner)
         {
             const float margin = 0.07f, bandReach = 0.36f, y = 0.065f, gap = 0.06f;
-            float xMin = -w / 2 + margin, xMax = w / 2 - margin, zMin = -d / 2 + margin, zMax = d / 2 - margin;
-            if (sq.Type == "property")
-            {
-                // la franja ocupa desde el borde de adentro hasta bandReach (ver BuildTile)
-                if (inner.z > 0.5f) zMax = d / 2 - bandReach;
-                else if (inner.z < -0.5f) zMin = -d / 2 + bandReach;
-                else if (inner.x > 0.5f) xMax = w / 2 - bandReach;
-                else xMin = -w / 2 + bandReach;
-            }
+            var frame = new GameObject("contenido").transform;
+            frame.SetParent(tile, false);
+            frame.localRotation = Quaternion.LookRotation(inner);
+            tile = frame;
+            bool sideways = Mathf.Abs(inner.x) > 0.5f;
+            float along = sideways ? d : w, depth = sideways ? w : d; // ancho del texto y largo hacia el centro
+            float xMin = -along / 2 + margin, xMax = along / 2 - margin, zMin = -depth / 2 + margin, zMax = depth / 2 - margin;
+            if (sq.Type == "property") zMax = depth / 2 - bandReach; // la franja ocupa el borde que mira al centro
             float width = xMax - xMin, height = zMax - zMin;
             float cx = (xMin + xMax) / 2, cz = (zMin + zMax) / 2;
 

@@ -50,8 +50,26 @@ namespace FundoChile.View
 
         public void ResetView()
         {
-            yaw = DefaultYaw; pitch = DefaultPitch; distance = DefaultDistance;
+            yaw = Nearest(SideYaw(side)); pitch = DefaultPitch; distance = DefaultDistance;
         }
+
+        // Lado del tablero desde donde se mira: 0 = sur (carril de la Salida), 1 = poniente,
+        // 2 = norte, 3 = oriente. La partida siempre parte mirando desde el sur; cuando la ficha
+        // dobla una esquina la cámara gira al lado nuevo, siempre por el camino corto.
+        int side;
+        public int Side => side;
+
+        public void FaceSide(int newSide)
+        {
+            side = ((newSide % 4) + 4) % 4;
+            yaw = Nearest(SideYaw(side));
+        }
+
+        static float SideYaw(int s) => DefaultYaw + s * 90f;
+
+        // el mismo ángulo, pero el más cercano al giro actual (para no dar la vuelta larga)
+        float Nearest(float angle) => yaw + Mathf.DeltaAngle(yaw, angle);
+        bool wasIdle = true;
 
         // Entrada tras la presentación: la cámara parte arriba mirando el horizonte (cielo y cordillera)
         // y baja inclinándose hasta la vista del menú. HoldIntro la deja quieta arriba mientras
@@ -65,12 +83,19 @@ namespace FundoChile.View
 
         public void TopView()
         {
-            yaw = 0; pitch = 88; distance = 16.5f;
+            yaw = Nearest(SideYaw(side)); pitch = 88; distance = 16.5f;
         }
 
         void LateUpdate()
         {
             bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            if (wasIdle && !idleOrbit)
+            {
+                // empieza (o se retoma) la partida: vista inicial desde el sur
+                side = 0;
+                ResetView();
+            }
+            wasIdle = idleOrbit;
             if (idleOrbit)
             {
                 yaw += Time.deltaTime * 4f;

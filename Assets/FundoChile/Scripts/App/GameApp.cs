@@ -218,6 +218,14 @@ namespace FundoChile.App
                 }
                 else if (Time.unscaledTime > followUntil) Cam.follow = null;
 
+                // la cámara mira desde el lado del tablero donde va la ficha del turno: al doblar una esquina, gira
+                var curP = s.Current;
+                if (FollowPiece && s.status == "playing" && curP != null && !curP.bankrupt)
+                {
+                    int shown = Board.DisplayedPos(curP.id);
+                    if (shown >= 0 && shown / 10 != Cam.Side) Cam.FaceSide(shown / 10);
+                }
+
                 // fin de turno automático: 5 s sin hacer nada después de que la ficha se detiene
                 long left = AutoEndLeft();
                 if (left == 0 && Time.unscaledTime >= nextAutoTry)
