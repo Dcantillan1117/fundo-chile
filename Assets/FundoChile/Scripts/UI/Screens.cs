@@ -83,6 +83,8 @@ namespace FundoChile.UI
             nameField = Input(card.transform, "Cómo te llamas", 24, 16);
             nameField.text = PlayerPrefs.GetString("fc:name", "");
             Size(nameField, 54, 54);
+            nameError = FieldErrorLabel(card.transform);
+            nameField.onValueChanged.AddListener(_ => ClearFieldError(nameField, nameError));
 
             var create = Button(card.transform, "Crear sala online", () =>
             {
@@ -101,10 +103,13 @@ namespace FundoChile.UI
             Size(codeField, 56, 56, 160, 200, 1);
             var join = Button(joinRow, "Unirse", () =>
             {
-                if (!CheckName(out var n)) return;
+                bool okName = CheckName(out var n), okCode = CheckCode(focus: okName);
+                if (!okName || !okCode) return;
                 app.JoinRoom(codeField.text, n);
             }, Style.Blue, 22);
             Size(join, 56, 56, 160, 180);
+            codeError = FieldErrorLabel(card.transform);
+            codeField.onValueChanged.AddListener(_ => ClearFieldError(codeField, codeError));
 
             var sep = Panel(card.transform, Line, "linea", null);
             sep.sprite = null;
@@ -141,17 +146,86 @@ namespace FundoChile.UI
             botCountText.text = botCount == 1 ? "1 rival" : botCount + " rivales";
         }
 
-        bool CheckName(out string n)
+        bool CheckName(out string n, bool focus = true)
         {
             n = (nameField.text ?? "").Trim();
             if (n.Length == 0)
             {
-                Toast("Escribe tu nombre.");
+                ShowFieldError(nameField, nameError, "Escribe tu nombre para jugar", focus);
                 return false;
             }
             PlayerPrefs.SetString("fc:name", n);
             PlayerPrefs.Save();
             return true;
+        }
+
+        bool CheckCode(bool focus = true)
+        {
+            if ((codeField.text ?? "").Trim().Length == 4) return true;
+            ShowFieldError(codeField, codeError, "El código de la sala tiene 4 letras", focus);
+            return false;
+        }
+
+        // ---------- errores en los campos ----------
+        // En vez de un aviso arriba, el campo se marca en rojo, muestra el error justo debajo,
+        // se sacude un poco y queda listo para escribir. Se limpia apenas se escribe algo.
+        Text nameError, codeError;
+        Coroutine shaking;
+        RectTransform shakingRect;
+        Vector2 shakingBase;
+
+        Text FieldErrorLabel(Transform parent)
+        {
+            var t = Label(parent, "", 16, RedDark, TextAnchor.UpperLeft, FontStyle.Bold, "error");
+            Size(t, 20, 20);
+            t.gameObject.SetActive(false);
+            return t;
+        }
+
+        void ShowFieldError(InputField field, Text error, string message, bool focus = true)
+        {
+            if (field.TryGetComponent(out Outline ol))
+            {
+                ol.effectColor = Red;
+                ol.effectDistance = new Vector2(2, -2);
+            }
+            if (field.targetGraphic is Image img) img.color = Hex("#fff1ef");
+            error.text = message;
+            error.gameObject.SetActive(true);
+            if (!focus) return; // otro campo con error ya se lleva el foco y la sacudida
+            field.Select();
+            field.ActivateInputField();
+
+            if (shaking != null) { StopCoroutine(shaking); shakingRect.anchoredPosition = shakingBase; }
+            shaking = StartCoroutine(Shake((RectTransform)field.transform));
+        }
+
+        void ClearFieldError(InputField field, Text error)
+        {
+            if (!error.gameObject.activeSelf) return;
+            if (field.TryGetComponent(out Outline ol))
+            {
+                ol.effectColor = Line;
+                ol.effectDistance = new Vector2(1, -1);
+            }
+            if (field.targetGraphic is Image img) img.color = Color.white;
+            error.gameObject.SetActive(false);
+        }
+
+        IEnumerator Shake(RectTransform r)
+        {
+            Canvas.ForceUpdateCanvases(); // que el layout ya haya acomodado el mensaje de error
+            shakingRect = r;
+            shakingBase = r.anchoredPosition;
+            const float dur = 0.35f;
+            for (float t = 0; t < dur; t += Time.unscaledDeltaTime)
+            {
+                float k = 1 - t / dur;
+                r.anchoredPosition = shakingBase + new Vector2(Mathf.Sin(t * 55f) * 9f * k, 0);
+                yield return null;
+            }
+            r.anchoredPosition = shakingBase;
+            shaking = null;
         }
 
         // ---------- sala de espera ----------
@@ -288,7 +362,7 @@ namespace FundoChile.UI
         void Update()
         {
             if (toastRoot.gameObject.activeSelf && Time.unscaledTime > toastUntil) toastRoot.gameObject.SetActive(false);
-            if (UnityEngine.Input.GetKeyDown(KeyCode.Return) && homeRoot.gameObject.activeSelf && codeField.isFocused && codeField.text.Length == 4 && CheckName(out var n))
+            if (UnityEngine.Input.GetKeyDown(KeyCode.Return) && homeRoot.gameObject.activeSelf && codeField.isFocused && CheckName(out var n) & CheckCode(focus: !string.IsNullOrWhiteSpace(nameField.text)))
                 app.JoinRoom(codeField.text, n);
         }
     }
