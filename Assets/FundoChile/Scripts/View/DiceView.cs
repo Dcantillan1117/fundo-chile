@@ -1,4 +1,5 @@
 // Dados 3D: caen girando al centro del tablero y muestran el resultado de la jugada.
+using TMPro;
 using UnityEngine;
 using static FundoChile.View.Kit;
 
@@ -80,7 +81,7 @@ namespace FundoChile.View
         readonly Vector3[] spinAxis = new Vector3[2];
         readonly float[] spinTotal = new float[2];
         float rollStart = -10, rollLength = 1;
-        TextMesh resultText, resultSub;
+        TextMeshPro resultText, resultSub;
         float resultAt = -10;
         AudioSource audioSrc;
         AudioClip clack;
@@ -189,7 +190,7 @@ namespace FundoChile.View
         {
             if (resultText == null)
             {
-                resultText = Text3D(transform, "", new Vector3(0, 0.01f, -0.95f), 0.62f, Hex("#163f80"), TextAnchor.MiddleCenter, FontStyle.Bold);
+                resultText = Title3D(transform, "", new Vector3(0, 0.01f, -0.95f), 0.62f, Hex("#163f80"));
                 resultSub = Text3D(transform, "", new Vector3(0, 0.01f, -1.45f), 0.22f, Hex("#6b5e45"), TextAnchor.MiddleCenter, FontStyle.Bold);
             }
             int total = values[0] + values[1];

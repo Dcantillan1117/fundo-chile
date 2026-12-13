@@ -23,7 +23,6 @@ namespace FundoChile.UI
         public static readonly Color Line = Hex("#e3dac3");
         public static readonly Color Green = Hex("#1f9d55");
 
-        static Font font;
         static Sprite round, roundSmall, circle;
 
         public static Color Hex(string h)
@@ -33,8 +32,6 @@ namespace FundoChile.UI
         }
 
         public static Color Alpha(Color c, float a) => new Color(c.r, c.g, c.b, a);
-
-        public static Font Font => font ? font : (font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
 
         // Sprite redondeado de 9 cortes generado en código.
         static Sprite MakeRound(int size, int radius)

@@ -146,7 +146,7 @@ namespace FundoChile.UI
 
             // registro y chat (ocupa lo que sobra)
             var log = Panel(panel.transform, Alpha(Cream, 0.96f), "registro", null);
-            Size(log, 160, 200, -1, -1, -1, 1);
+            Size(log, LogMinHeight, 200, -1, -1, -1, 1);
             VStack(log, 6, 10);
             logContent = Scroll(log.transform, out logScroll);
             Size(logScroll, 100, 100, -1, -1, -1, 1);
@@ -157,6 +157,8 @@ namespace FundoChile.UI
             var send = Button(chatRow, "Enviar", SendChat, Style.Blue, 17);
             Size(send, 44, 44, 90, 90);
         }
+
+        const float LogMinHeight = 160; // registro + chat: lo mínimo para leer un par de líneas y escribir
 
         RectTransform Section(Transform parent, string name)
         {
@@ -190,6 +192,13 @@ namespace FundoChile.UI
             BuildPlayers(s, me);
             BuildHand(s, me);
             BuildActions(s, me);
+            // la parte de arriba (turno, oferta, jugadores, mano) no se aplasta: si falta espacio, primero se achica
+            // el registro hasta su mínimo, y solo lo que aún no quepa se le quita a la parte de arriba
+            var firm = Size(panelContent);
+            firm.minHeight = -1;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(panelContent);
+            float room = ((RectTransform)panelContent.parent).rect.height - 24 - 10 - LogMinHeight;
+            firm.minHeight = Mathf.Min(LayoutUtility.GetPreferredHeight(panelContent), Mathf.Max(0, room));
             BuildLog(s);
             BuildWinner(s);
             if (modalRefresh != null) modalRefresh();
@@ -288,9 +297,9 @@ namespace FundoChile.UI
             if (t == null) return;
             var from = s.Get(t.from);
             var to = s.Get(t.to);
-            Label(tradeBox, $"<b>{from?.name}</b> le ofrece a <b>{to?.name}</b>:", 20).gameObject.AddComponent<LayoutElement>().preferredHeight = 28;
-            Label(tradeBox, "<color=#6b7280>Entrega:</color> " + OfferText(t.give), 18).gameObject.AddComponent<LayoutElement>().preferredHeight = 26;
-            Label(tradeBox, "<color=#6b7280>Pide:</color> " + OfferText(t.get), 18).gameObject.AddComponent<LayoutElement>().preferredHeight = 26;
+            Title(tradeBox, $"{from?.name} le ofrece a {to?.name}", 22, Ink).gameObject.AddComponent<LayoutElement>().preferredHeight = 30;
+            Label(tradeBox, "<color=#6b7280>Entrega:</color> " + OfferText(t.give), 18).gameObject.AddComponent<LayoutElement>().minHeight = 26;
+            Label(tradeBox, "<color=#6b7280>Pide:</color> " + OfferText(t.get), 18).gameObject.AddComponent<LayoutElement>().minHeight = 26;
             if (me.id == t.to)
             {
                 var row = Row(tradeBox, 10, 46);
@@ -711,7 +720,7 @@ namespace FundoChile.UI
         const float BannerSeconds = 1.6f;
         public static int CardsShown, BannersShown; // para la prueba automática
 
-        void ShowCard(string deck, string title, string text, string footer, string big, float seconds)
+        internal void ShowCard(string deck, string title, string text, string footer, string big, float seconds)
         {
             Clear(revealRoot);
             var cam = Camera.main;
@@ -744,8 +753,13 @@ namespace FundoChile.UI
             var body = Rect("cuerpo", front.transform);
             Stretch(body, 30, 76, 30, 20);
             VStack(body, 10, 0, true, TextAnchor.MiddleCenter);
+            // cada texto toma el alto que necesita (una, dos o tres líneas) y el grupo queda centrado
             if (big != null) Label(body, big, 60, RedDark, TextAnchor.MiddleCenter, FontStyle.Bold).gameObject.AddComponent<LayoutElement>().preferredHeight = 70;
-            Label(body, text, 28, Ink, TextAnchor.MiddleCenter).gameObject.AddComponent<LayoutElement>().preferredHeight = big != null ? 40 : 130;
+            var bodyText = Label(body, text, big != null ? 26 : 28, Ink, TextAnchor.MiddleCenter);
+            bodyText.enableAutoSizing = true; // un texto muy largo se achica antes que salirse de la carta
+            bodyText.fontSizeMin = 18;
+            bodyText.fontSizeMax = bodyText.fontSize;
+            bodyText.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1;
             if (footer != null) Label(body, footer, 20, Muted, TextAnchor.MiddleCenter, FontStyle.Italic).gameObject.AddComponent<LayoutElement>().preferredHeight = 28;
 
             var anim = cardRt.gameObject.AddComponent<CardFlip>();

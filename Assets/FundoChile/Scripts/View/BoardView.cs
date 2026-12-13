@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using FundoChile.Core;
+using TMPro;
 using UnityEngine;
 using static FundoChile.Core.BoardData;
 using static FundoChile.View.Kit;
@@ -20,7 +21,7 @@ namespace FundoChile.View
         readonly Transform[] tiles = new Transform[40];
         readonly GameObject[] flags = new GameObject[40];
         readonly GameObject[] mortgageMarks = new GameObject[40];
-        readonly TextMesh[] priceTexts = new TextMesh[40];
+        readonly TextMeshPro[] priceTexts = new TextMeshPro[40];
         readonly Dictionary<int, GameObject> buildings = new Dictionary<int, GameObject>();
         readonly Dictionary<int, string> buildingKey = new Dictionary<int, string>();
         readonly Dictionary<string, Piece> pieces = new Dictionary<string, Piece>();
@@ -132,7 +133,7 @@ namespace FundoChile.View
 
         void BuildCenter(Transform t)
         {
-            var title = Text3D(t, "FUNDO <color=#d52b1e>CHILE</color>", new Vector3(0.1f, 0.045f, 2.85f), 0.8f, Hex("#163f80"), TextAnchor.MiddleCenter, FontStyle.Bold, -6);
+            var title = Title3D(t, "FUNDO <color=#d52b1e>CHILE</color>", new Vector3(0.1f, 0.045f, 2.85f), 0.8f, Hex("#163f80"), -6);
             title.richText = true;
             Text3D(t, "el juego de propiedades de norte a sur", new Vector3(0.1f, 0.045f, 2.1f), 0.22f, Hex("#6b5e45"), TextAnchor.MiddleCenter, FontStyle.Italic, -6);
 
@@ -164,8 +165,8 @@ namespace FundoChile.View
             float h = 0.05f + 9 * 0.032f;
             Box(d, new Vector3(0, h, 0), new Vector3(1.6f, 0.02f, 1.1f), Mat(top, 0.4f));
             Box(d, new Vector3(0, h + 0.012f, 0), new Vector3(1.42f, 0.006f, 0.92f), Mat(edge, 0.4f));
-            Text3D(d, symbol, new Vector3(0, h + 0.02f, 0.08f), 0.55f, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Text3D(d, label, new Vector3(0, h + 0.02f, -0.3f), 0.17f, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Title3D(d, symbol, new Vector3(0, h + 0.02f, 0.08f), 0.55f, Color.white);
+            Title3D(d, label, new Vector3(0, h + 0.02f, -0.3f), 0.17f, Color.white, 0, false);
             var col = d.gameObject.AddComponent<BoxCollider>();
             col.center = new Vector3(0, h / 2, 0);
             col.size = new Vector3(1.6f, h, 1.1f);
@@ -250,7 +251,7 @@ namespace FundoChile.View
             switch (i)
             {
                 case 0:
-                    Text3D(tile, "SALIDA", new Vector3(0, 0.065f, 0.25f), 0.3f, Hex("#d52b1e"), TextAnchor.MiddleCenter, FontStyle.Bold, 45);
+                    Title3D(tile, "SALIDA", new Vector3(0, 0.065f, 0.25f), 0.3f, Hex("#d52b1e"), 45);
                     Text3D(tile, "cobra $200.000", new Vector3(0.05f, 0.065f, -0.05f), 0.12f, dark, TextAnchor.MiddleCenter, FontStyle.Normal, 45);
                     var arrow = MeshObj("flecha", tile, Pyramid, Mat("#d52b1e", 0.4f), new Vector3(-0.35f, 0.06f, -0.45f), new Vector3(0.35f, 0.08f, 0.35f));
                     arrow.transform.localRotation = Quaternion.Euler(0, 0, 0);
@@ -270,18 +271,18 @@ namespace FundoChile.View
                         Cyl(jailBars.transform, new Vector3(x, 0.22f, -0.48f), new Vector3(0.025f, 0.22f, 0.025f), Mat("#3a3f47", 0.7f));
                         Cyl(jailBars.transform, new Vector3(0.48f, 0.22f, x), new Vector3(0.025f, 0.22f, 0.025f), Mat("#3a3f47", 0.7f));
                     }
-                    Text3D(tile, "CALABOZO", new Vector3(0.22f, 0.075f, 0.22f), 0.15f, dark, TextAnchor.MiddleCenter, FontStyle.Bold, 45);
+                    Title3D(tile, "CALABOZO", new Vector3(0.22f, 0.075f, 0.22f), 0.15f, dark, 45);
                     Text3D(tile, "solo de visita", new Vector3(-0.5f, 0.065f, -0.2f), 0.1f, dark, TextAnchor.MiddleCenter, FontStyle.Italic, 90);
                     break;
                 case 20:
-                    Text3D(tile, "FERIADO\nLARGO", new Vector3(0, 0.065f, -0.2f), 0.2f, Hex("#1f6f50"), TextAnchor.MiddleCenter, FontStyle.Bold, -45);
+                    Title3D(tile, "FERIADO\nLARGO", new Vector3(0, 0.065f, -0.2f), 0.2f, Hex("#1f6f50"), -45);
                     // quitasol
                     Cyl(tile, new Vector3(0.3f, 0.28f, 0.32f), new Vector3(0.03f, 0.22f, 0.03f), Mat("#f5f5f5"));
                     ConeObj(tile, new Vector3(0.3f, 0.45f, 0.32f), new Vector3(0.62f, 0.18f, 0.62f), Mat("#e8a317", 0.3f));
                     Box(tile, new Vector3(-0.25f, 0.08f, 0.35f), new Vector3(0.45f, 0.03f, 0.22f), Mat("#2aa1b8"));
                     break;
                 case 30:
-                    Text3D(tile, "CONTROL DE\nCARABINEROS", new Vector3(0, 0.065f, 0.15f), 0.15f, Hex("#14532d"), TextAnchor.MiddleCenter, FontStyle.Bold, 45);
+                    Title3D(tile, "CONTROL DE\nCARABINEROS", new Vector3(0, 0.065f, 0.15f), 0.15f, Hex("#14532d"), 45);
                     Text3D(tile, "vas al calabozo", new Vector3(0.05f, 0.065f, -0.2f), 0.11f, dark, TextAnchor.MiddleCenter, FontStyle.Italic, 45);
                     // conos de tránsito
                     foreach (var p in new[] { new Vector3(-0.45f, 0.06f, -0.45f), new Vector3(0.45f, 0.06f, 0.45f) })

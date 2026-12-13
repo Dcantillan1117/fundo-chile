@@ -77,6 +77,7 @@ namespace FundoChile.App
             Screens = gameObject.AddComponent<Screens>();
             Screens.Init(this);
             AutoShot.MaybeStart(this);
+            Vitrina.MaybeStart(this);
         }
 
         // ---------- salas ----------

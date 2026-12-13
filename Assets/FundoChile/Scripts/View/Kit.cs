@@ -1,26 +1,17 @@
 // Utilidades para construir todo el mundo 3D desde código: materiales, mallas y texto.
 using System.Collections.Generic;
+using FundoChile.UI;
+using TMPro;
 using UnityEngine;
 
 namespace FundoChile.View
 {
     public static class Kit
     {
-        static Shader lit, text3d;
+        static Shader lit;
         static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
-        static Font font;
-        static Material textMat;
 
         public static Shader LitShader => lit ? lit : (lit = Resources.Load<Shader>("Shaders/FundoLit") ?? Shader.Find("Standard"));
-
-        public static Font Font
-        {
-            get
-            {
-                if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                return font;
-            }
-        }
 
         public static Color Hex(string hex)
         {
@@ -158,31 +149,41 @@ namespace FundoChile.View
         public static GameObject ConeObj(Transform p, Vector3 pos, Vector3 scale, Material m) => MeshObj("cono", p, Cone, m, pos, scale);
         public static GameObject RoofObj(Transform p, Vector3 pos, Vector3 scale, Material m) => MeshObj("techo", p, Prism, m, pos, scale);
 
-        // Texto 3D plano, apoyado sobre el tablero y legible desde la cámara.
-        public static TextMesh Text3D(Transform parent, string text, Vector3 pos, float size, Color color, TextAnchor anchor = TextAnchor.MiddleCenter, FontStyle style = FontStyle.Normal, float yaw = 0)
+        // Texto 3D plano (TextMeshPro), apoyado sobre el tablero y legible desde la cámara.
+        // size es el alto de la letra en unidades del mundo. Nunito normal, negrita (Bold) o cursiva (Italic).
+        // Respeta la profundidad: las fichas y casas lo tapan.
+        public static TextMeshPro Text3D(Transform parent, string text, Vector3 pos, float size, Color color, TextAnchor anchor = TextAnchor.MiddleCenter, FontStyle style = FontStyle.Normal, float yaw = 0)
         {
-            var go = new GameObject("texto");
+            var go = new GameObject("texto", typeof(RectTransform));
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
             go.transform.localRotation = Quaternion.Euler(90, yaw, 0);
-            var tm = go.AddComponent<TextMesh>();
-            tm.font = Font;
-            tm.fontSize = 64;
-            tm.characterSize = size / 64f * 10f;
-            tm.anchor = anchor;
-            tm.alignment = anchor == TextAnchor.MiddleLeft ? TextAlignment.Left : TextAlignment.Center;
-            tm.fontStyle = style;
+            var tm = go.AddComponent<TextMeshPro>();
+            bool bold = style == FontStyle.Bold || style == FontStyle.BoldAndItalic;
+            var f = bold ? Fuentes.TextoGrueso : style == FontStyle.Italic ? Fuentes.TextoCursiva : Fuentes.Texto;
+            if (f != null) tm.font = f;
+            tm.fontSize = size * 10f; // en 3D, 10 puntos = 1 unidad
+            tm.lineSpacing = -18;     // Nunito trae mucho aire entre líneas; los nombres en dos líneas van juntos
+            tm.textWrappingMode = TextWrappingModes.NoWrap;
+            tm.overflowMode = TextOverflowModes.Overflow;
+            tm.alignment = anchor == TextAnchor.MiddleLeft ? TextAlignmentOptions.Left : TextAlignmentOptions.Center;
+            tm.rectTransform.sizeDelta = Vector2.zero; // el texto queda centrado (o empieza) justo en pos
+            tm.richText = true;
             tm.color = color;
             tm.text = text;
             var mr = go.GetComponent<MeshRenderer>();
-            if (textMat == null)
-            {
-                var sh = Resources.Load<Shader>("Shaders/FundoText3D");
-                textMat = sh ? new Material(sh) : new Material(Font.material);
-                textMat.mainTexture = Font.material.mainTexture;
-            }
-            mr.sharedMaterial = textMat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            return tm;
+        }
+
+        // Título 3D en Fredoka (FUNDO CHILE del centro, esquinas, mazos y dados).
+        public static TextMeshPro Title3D(Transform parent, string text, Vector3 pos, float size, Color color, float yaw = 0, bool heavy = true)
+        {
+            var tm = Text3D(parent, text, pos, size, color, TextAnchor.MiddleCenter, FontStyle.Normal, yaw);
+            var f = heavy ? Fuentes.TituloGrueso : Fuentes.Titulo;
+            if (f != null) tm.font = f;
+            tm.lineSpacing = -10;
             return tm;
         }
 

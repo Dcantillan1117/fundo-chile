@@ -64,6 +64,13 @@ namespace FundoChile.UI
                 var stamp = Label(card.transform, "HIPOTECADA", Mathf.RoundToInt(17 * scale), Red, TextAnchor.MiddleCenter, FontStyle.Bold);
                 Stretch(stamp.rectTransform);
                 stamp.rectTransform.localRotation = Quaternion.Euler(0, 0, 18);
+                // sello: se achica hasta caber dentro de la tarjeta aunque vaya inclinado
+                if (Fuentes.TituloGrueso != null) stamp.font = Fuentes.TituloGrueso;
+                stamp.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+                stamp.margin = new Vector4(14 * scale, 0, 14 * scale, 0);
+                stamp.enableAutoSizing = true;
+                stamp.fontSizeMin = 6;
+                stamp.fontSizeMax = stamp.fontSize;
                 var laps = Panel(card.transform, (pr.laps ?? 0) >= MORTGAGE_LAPS - 1 ? Red : Hex("#7a1a14"), "vueltas", RoundSmall);
                 laps.rectTransform.anchorMin = new Vector2(0, 0);
                 laps.rectTransform.anchorMax = new Vector2(1, 0);
@@ -126,11 +133,13 @@ namespace FundoChile.UI
 
             var row = Rect("contenido", win);
             HStack(row, 20, 0, TextAnchor.UpperLeft);
-            Size(row, 300, 300, -1, -1, -1, 1);
+            // con tarjeta, el alto de la tarjeta; sin ella (impuestos, esquinas), solo lo que ocupa el texto
+            float rowH = sq.Buyable ? 300 : -1;
+            Size(row, rowH, rowH, -1, -1, -1, sq.Buyable ? 1 : -1);
             if (sq.Buyable) DeedCard.Make(row, i, pr, null, 1.4f);
             var info = Rect("info", row);
             VStack(info, 6, 0);
-            Size(info, 300, 300, 300, 300, 1);
+            Size(info, rowH, rowH, 300, 300, 1);
 
             if (sq.Type == "property")
             {
