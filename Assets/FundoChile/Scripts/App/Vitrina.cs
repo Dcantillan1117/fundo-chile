@@ -70,6 +70,8 @@ namespace FundoChile.App
             foreach (var icon in new[] { "ancla", "ampolleta", "gota", "pregunta", "estrella", "auto", "monedas" })
                 File.WriteAllBytes(Path.Combine(dir, "icono-" + icon + ".png"), FundoChile.View.TileIcons.Texture(icon).EncodeToPNG());
 
+            yield return Pieces(app);
+
             hud.OpenSquare(1); yield return Pause(); yield return Shot("04-casilla-propiedad");
             hud.OpenSquare(5); yield return Pause(); yield return Shot("05-casilla-puerto");
             hud.OpenSquare(12); yield return Pause(); yield return Shot("06-casilla-servicio");
@@ -109,6 +111,48 @@ namespace FundoChile.App
         }
 
         static IEnumerator Pause() { yield return new WaitForSeconds(0.8f); }
+
+        // Las 12 fichas en dos filas y, delante, 1 a 4 casas y el edificio, sobre el paño del centro, vistas de
+        // cerca con una cámara propia y sin la interfaz encima. Después se borra todo.
+        IEnumerator Pieces(GameApp app)
+        {
+            var board = app.Board.transform;
+            var root = new GameObject("vitrina piezas").transform;
+            root.SetParent(board, false);
+            root.localPosition = new Vector3(0, 0.04f, -1.6f);
+            for (int k = 0; k < BoardData.TOKENS.Length; k++)
+            {
+                int row = k / 6, col = k % 6;
+                var color = FundoChile.View.Kit.Hex(BoardData.COLORS[k % BoardData.COLORS.Length]);
+                var tok = FundoChile.View.TokenFactory.Build(BoardData.TOKENS[k], color, root);
+                tok.transform.localPosition = new Vector3((col - 2.5f) * 0.72f + row * 0.36f, 0, 0.55f - row * 0.75f);
+                tok.transform.localRotation = Quaternion.Euler(0, 20, 0); // de frente a la cámara (miran hacia -Z), un poco giradas
+            }
+            for (int n = 1; n <= 5; n++)
+            {
+                var b = new GameObject("casas " + n).transform;
+                b.SetParent(root, false);
+                b.localPosition = new Vector3(new[] { -2.6f, -1.75f, -0.65f, 0.65f, 2.1f }[n - 1], 0, -1.25f);
+                FundoChile.View.BuildingFactory.Make(b, n);
+            }
+
+            var main = Camera.main;
+            var cam = new GameObject("camara vitrina").AddComponent<Camera>();
+            cam.CopyFrom(main);
+            cam.depth = main.depth + 10;
+            cam.usePhysicalProperties = false;
+            cam.fieldOfView = 26;
+            cam.transform.position = board.TransformPoint(new Vector3(0, 3.6f, -8.6f));
+            cam.transform.LookAt(board.TransformPoint(new Vector3(0, 0.2f, -2.0f)));
+            var canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None).Where(c => c.enabled && c.renderMode == RenderMode.ScreenSpaceOverlay).ToList();
+            foreach (var c in canvases) c.enabled = false;
+            yield return new WaitForSeconds(0.8f);
+            yield return Shot("03c-fichas-y-casas");
+            foreach (var c in canvases) c.enabled = true;
+            Destroy(cam.gameObject);
+            Destroy(root.gameObject);
+            yield return new WaitForSeconds(0.5f);
+        }
 
         IEnumerator Shot(string name)
         {

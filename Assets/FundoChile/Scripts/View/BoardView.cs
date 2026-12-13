@@ -416,26 +416,9 @@ namespace FundoChile.View
             var (row, col) = GridPos(i);
             float depth = Side(i) == "left" || Side(i) == "right" ? AxisSize(col) : AxisSize(row);
             root.localPosition = Center(i) + inner * (depth / 2 - 0.17f) + Vector3.up * 0.03f;
+            // el frente de las casas (la puerta) mira hacia afuera del tablero, hacia quien juega
             root.localRotation = Quaternion.LookRotation(inner);
-            if (houses == 5)
-            {
-                Box(root, new Vector3(0, 0.22f, 0), new Vector3(0.36f, 0.4f, 0.24f), Mat(Paleta.Edificio, 0.4f));
-                Box(root, new Vector3(0, 0.44f, 0), new Vector3(0.4f, 0.05f, 0.28f), Mat(Paleta.RojoProfundo));
-                for (int y = 0; y < 3; y++)
-                    Box(root, new Vector3(0, 0.1f + y * 0.11f, -0.121f), new Vector3(0.28f, 0.04f, 0.005f), Mat(Paleta.VentanaEdificio, 0.2f, new Color(0.4f, 0.3f, 0.1f)));
-            }
-            else
-            {
-                for (int h = 0; h < houses; h++)
-                {
-                    float off = (h - (houses - 1) / 2f) * 0.21f;
-                    var hs = new GameObject("casa").transform;
-                    hs.SetParent(root, false);
-                    hs.localPosition = new Vector3(off, 0, 0);
-                    Box(hs, new Vector3(0, 0.07f, 0), new Vector3(0.15f, 0.14f, 0.15f), Mat(Paleta.VerdeCasas, 0.3f));
-                    RoofObj(hs, new Vector3(0, 0.14f, 0), new Vector3(0.18f, 0.1f, 0.18f), Mat(Paleta.TechoCasa, 0.3f));
-                }
-            }
+            BuildingFactory.Make(root, houses);
             root.gameObject.AddComponent<PopIn>();
             return root.gameObject;
         }

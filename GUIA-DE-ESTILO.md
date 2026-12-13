@@ -18,6 +18,7 @@ Un **fundo chileno** convertido en juego de mesa: cremas y papeles de campo, tie
 | Letras | `Assets/FundoChile/Scripts/UI/Fuentes.cs` | `Fuentes.Titulo`, `Fuentes.Texto`… |
 | Botones, paneles, campos, textos | `Assets/FundoChile/Scripts/UI/UIKit.cs` | `UIKit.Button`, `UIKit.Panel`, `UIKit.PaperPanel`, `UIKit.Title`, `UIKit.Label`, `UIKit.Input`, `UIKit.Icon` |
 | Textos y piezas del tablero 3D | `Assets/FundoChile/Scripts/View/Kit.cs` | `Kit.Title3D`, `Kit.Text3D`, `Kit.Mat(color)` |
+| Fichas, casas y edificio | `View/TokenFactory.cs`, `View/BuildingFactory.cs` | `TokenFactory.Build(ficha, color, padre)`, `BuildingFactory.Make(padre, casas)` |
 
 ## Reglas
 
@@ -39,6 +40,7 @@ Los nombres y valores exactos están en `Paleta.cs`. Las familias son:
 - **Texto:** `Tinta` para el texto principal y `Apagado` para el secundario. `Blanco` va solo sobre fondos oscuros o de color.
 - **Estados:** verdes para éxito y casas. `AvisoFondo` con `RojoOscuro` para deudas y Rendirse. `InfoFondo` con `Azul` para avisos neutros.
 - **Tablero 3D:** madera, paño, casillas y las piezas de cada esquina.
+- **Fichas:** los colores de las figuras de cada ficha (`FichaPiedra`, `FichaLana`, `FichaUva`…) y `FichaAro`, el aro dorado de la peana. Se reparten entre varias fichas: el blanco, el negro y las maderas son los mismos para todas.
 - **Íconos y presentación:** los colores de los íconos de las casillas y de la intro Osito & Seon.
 
 ### Pares que hoy quedan bajo el mínimo de contraste
@@ -166,11 +168,18 @@ Al pasar el mouse, el fondo se aclara un 12 % hacia blanco. Un botón desactivad
 - **Cartas de Fortuna y Cosas de Chile:** el dorso es del color del mazo, con un filete blanco y el ícono del mazo en un sello blanco, con el nombre debajo. El frente es de papel `crema`, con un filete fino del color del mazo (`UIKit.FrameLine`) y la franja de arriba con el ícono y el título. Los mazos del tablero llevan el mismo sello.
 - **Tarjeta de propiedad:** arriba la franja de la zona con el tipo y el nombre, debajo la foto del lugar con esquinas redondeadas (o el ícono, si es un puerto o servicio sin foto), luego el arriendo y abajo el precio. Si está hipotecada, en vez del arriendo va la franja de vueltas. En la ventana de una casilla la tarjeta va sin foto, porque la foto grande ya está al lado.
 
+## Fichas, casas y edificio
+
+- **Fichas** (`View/TokenFactory.cs`): figuras de madera pintada, todas con las mismas reglas. Van sobre una peana del color del jugador, con el canto en dos escalones y un aro `ficha-aro`. La figura mide unos 0,6 de alto. Los colores son los `Ficha…` de la paleta y el acabado es mate: solo brillan el vidrio de la micro, el ají y la lava. Cada figura mira hacia -Z.
+- **Casas** (`View/BuildingFactory.cs`): casita chilena de muros `verde-casas` (el mismo verde de "2 casas" en las tarjetas), techo de tejas `techo-casa`, puerta `puerta-casa`, una ventana iluminada `ventana-edificio` y chimenea `cornisa`. Van en fila sobre la franja de la zona, con la puerta hacia afuera del tablero.
+- **Edificio:** bloque `edificio` de cuatro pisos, con zócalo y cornisa `cornisa`, ventanas iluminadas por los cuatro lados y la puerta abajo, al frente.
+- Para revisarlas, la vitrina saca `03c-fichas-y-casas.png`: las 12 fichas, de 1 a 4 casas y el edificio, vistas de cerca y sin la interfaz.
+
 ## La marca
 
 No hay un logo en archivo: la marca es la palabra **FUNDO CHILE** en Fredoka Bold, con FUNDO en `Azul` y CHILE en `Rojo`. Sobre un fondo oscuro van `Blanco` y `RojoClaro`. La bandera chilena del tablero usa `AzulBandera`, `BlancoBandera` y `Rojo`, con las proporciones oficiales.
 
 ## Todavía sin cubrir
 
-- El paisaje 3D (cerros, árboles, nubes) y las fichas no usan la paleta: se rehacen en las tareas 15 y 16.
+- El paisaje 3D (cerros, árboles, nubes, mar) todavía no usa la paleta: sus colores están escritos en `View/WorldBuilder.cs`.
 - Las alturas de línea dependen de cada fuente en TextMeshPro y no se fijan aquí.

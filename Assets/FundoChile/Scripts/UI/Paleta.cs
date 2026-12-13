@@ -120,16 +120,66 @@ namespace FundoChile.UI
         public static readonly Color ConoBase = H("#1f2937");
         /// <summary>Asta de la banderita del dueño.</summary>
         public static readonly Color Asta = H("#d8d8d8");
-        /// <summary>Edificio del tablero y el texto "Edificio" en las tarjetas.</summary>
+        /// <summary>Muros del edificio del tablero y el texto "Edificio" en las tarjetas.</summary>
         public static readonly Color Edificio = H("#c0392b");
-        /// <summary>Ventanas iluminadas del edificio.</summary>
+        /// <summary>Ventanas iluminadas del edificio y de las casas.</summary>
         public static readonly Color VentanaEdificio = H("#ffe9a8");
-        /// <summary>Techo de las casas.</summary>
+        /// <summary>Techo de tejas de las casas.</summary>
         public static readonly Color TechoCasa = H("#b3261e");
+        /// <summary>Puerta de madera de las casas y del edificio.</summary>
+        public static readonly Color PuertaCasa = H("#6b3f22");
+        /// <summary>Cornisa y zócalo claros del edificio y chimenea de las casas.</summary>
+        public static readonly Color Cornisa = H("#f2e6c9");
         /// <summary>Cara de los dados.</summary>
         public static readonly Color Dado = H("#fdfdf8");
         /// <summary>Cantos de los dados.</summary>
         public static readonly Color DadoBorde = H("#f1efe6");
+
+        // ---- Fichas de los jugadores ----
+        /// <summary>Aro dorado sobre la base de cada ficha (la base va del color del jugador).</summary>
+        public static readonly Color FichaAro = H("#e8a317");
+        /// <summary>Pingüino, cóndor, ruedas de la micro y boca de la guitarra.</summary>
+        public static readonly Color FichaNegro = H("#23262d");
+        /// <summary>Guata del pingüino, ojos, collar del cóndor, vela, techo de la micro y nieve del volcán.</summary>
+        public static readonly Color FichaBlanco = H("#f6f3ea");
+        /// <summary>Pico y patas del pingüino.</summary>
+        public static readonly Color FichaNaranjo = H("#ef8a1d");
+        /// <summary>Moai.</summary>
+        public static readonly Color FichaPiedra = H("#8a857c");
+        /// <summary>Ceja y sombras del moai.</summary>
+        public static readonly Color FichaPiedraOscura = H("#57534c");
+        /// <summary>Sombrero de piedra roja (pukao) del moai.</summary>
+        public static readonly Color FichaPukao = H("#9c4a2c");
+        /// <summary>Lana de la llama y pico del cóndor.</summary>
+        public static readonly Color FichaLana = H("#eadbbb");
+        /// <summary>Patas y orejas de la llama.</summary>
+        public static readonly Color FichaLanaSombra = H("#c8b48e");
+        /// <summary>Masa de la empanada.</summary>
+        public static readonly Color FichaMasa = H("#dba24f");
+        /// <summary>Repulgue de la empanada.</summary>
+        public static readonly Color FichaMasaTostada = H("#ad6d2a");
+        /// <summary>Caja de la guitarra.</summary>
+        public static readonly Color FichaMadera = H("#c8833b");
+        /// <summary>Caballo y casco del velero.</summary>
+        public static readonly Color FichaCafe = H("#7a4a26");
+        /// <summary>Mástil, mango de la guitarra, crin del caballo y tallo de la uva.</summary>
+        public static readonly Color FichaMaderaOscura = H("#4e301b");
+        /// <summary>Tallo del ají y hoja de la uva.</summary>
+        public static readonly Color FichaVerde = H("#3b8a3e");
+        /// <summary>Micro amarilla.</summary>
+        public static readonly Color FichaAmarillo = H("#f2c419");
+        /// <summary>Ventanas de la micro.</summary>
+        public static readonly Color FichaVidrio = H("#2b3a4a");
+        /// <summary>Racimo de uvas.</summary>
+        public static readonly Color FichaUva = H("#6a1b9a");
+        /// <summary>Cerro del volcán.</summary>
+        public static readonly Color FichaRoca = H("#6b5446");
+        /// <summary>Lava del volcán (brilla).</summary>
+        public static readonly Color FichaLava = H("#ff5a1a");
+        /// <summary>Humo del volcán.</summary>
+        public static readonly Color FichaHumo = H("#a3a8ae");
+        /// <summary>Cabeza del cóndor.</summary>
+        public static readonly Color FichaPielCondor = H("#c6797a");
 
         // ---- Íconos de las casillas ----
         /// <summary>Círculo del ícono de los puertos (ancla).</summary>
