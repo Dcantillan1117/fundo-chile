@@ -77,15 +77,13 @@ namespace FundoChile.View
         const float DT = 1f / 120f;
         const float HOLD = 1.0f; // tiempo para leer el resultado antes de que avance la ficha
         readonly System.Collections.Generic.List<Vector3>[] paths = { new System.Collections.Generic.List<Vector3>(), new System.Collections.Generic.List<Vector3>() };
-        readonly System.Collections.Generic.List<float>[] bounces = { new System.Collections.Generic.List<float>(), new System.Collections.Generic.List<float>() };
-        readonly int[] nextBounce = new int[2];
+        readonly float[] firstHit = new float[2]; // segundos desde el lanzamiento hasta el primer golpe de cada dado
         readonly Vector3[] spinAxis = new Vector3[2];
         readonly float[] spinTotal = new float[2];
         float rollStart = -10, rollLength = 1;
         TextMeshPro resultText, resultSub;
         float resultAt = -10;
         AudioSource audioSrc;
-        AudioClip clack;
 
         // Momento (Time.time) en que termina la tirada más la pausa para leer los números.
         public float BusyUntil { get; private set; }
@@ -137,11 +135,11 @@ namespace FundoChile.View
                 rollLength = Mathf.Max(rollLength, paths[k].Count * DT);
                 spinAxis[k] = Random.onUnitSphere;
                 spinTotal[k] = Random.Range(900f, 1400f);
-                nextBounce[k] = 0;
             }
             rollStart = Time.time;
             BusyUntil = rollStart + rollLength + HOLD;
-            BoardView.Log($"dados lanzados {values[0]}+{values[1]}, quietos en {rollLength:0.00}s");
+            PlayRollSound(Mathf.Min(firstHit[0], firstHit[1]));
+            BoardView.Log($"dados lanzados {values[0]}+{values[1]}, primer golpe en {Mathf.Min(firstHit[0], firstHit[1]):0.00}s, quietos en {rollLength:0.00}s");
             ShowResult(values, false);
         }
 
@@ -151,7 +149,7 @@ namespace FundoChile.View
         {
             var path = paths[k];
             path.Clear();
-            bounces[k].Clear();
+            firstHit[k] = -1;
             var p = new Vector3(Random.Range(-0.4f, 0.4f), 1.4f + Random.Range(0, 0.3f), 0);
             var v = new Vector3(Random.Range(-0.6f, 0.6f), 1.8f, Random.Range(3.4f, 4.0f));
             const float g = -16f;
@@ -166,8 +164,7 @@ namespace FundoChile.View
                     p.y = floor;
                     if (Mathf.Abs(v.y) > 0.7f)
                     {
-                        bounces[k].Add(path.Count * DT);
-                        bounces[k].Add(Mathf.Abs(v.y));
+                        if (firstHit[k] < 0) firstHit[k] = path.Count * DT;
                         v.y = -v.y * 0.42f;
                         v.x *= 0.65f;
                         v.z *= 0.65f;
@@ -217,12 +214,6 @@ namespace FundoChile.View
                     float mine = Mathf.Clamp01(e / (path.Count * DT));
                     float angle = spinTotal[k] * Mathf.Pow(1 - mine, 2.2f);
                     dice[k].localRotation = Quaternion.AngleAxis(angle, spinAxis[k]) * targetRot[k];
-                    var b = bounces[k];
-                    while (nextBounce[k] * 2 < b.Count && b[nextBounce[k] * 2] <= e)
-                    {
-                        Clack(Mathf.Clamp01(b[nextBounce[k] * 2 + 1] / 6f));
-                        nextBounce[k]++;
-                    }
                 }
                 if (u >= 1 && resultAt < rollStart)
                 {
@@ -246,29 +237,29 @@ namespace FundoChile.View
             }
         }
 
-        // Golpe seco de dado contra la mesa, generado por código (ruido corto con un tono de madera).
-        void Clack(float strength)
+        // Sonido de la tirada: una grabación de dos dados rebotando y rodando sobre un paño
+        // (Resources/Sonidos/dados.wav, 0,9 s). Empieza LEAD segundos antes del primer golpe
+        // y dura lo mismo que la animación hasta que los dados quedan quietos.
+        const float LEAD = 0.015f;
+        const float ROLL_VOLUME = 0.7f;
+        AudioClip rollClip;
+
+        void PlayRollSound(float hitAt)
         {
             if (audioSrc == null)
             {
                 audioSrc = gameObject.AddComponent<AudioSource>();
                 audioSrc.playOnAwake = false;
                 audioSrc.spatialBlend = 0;
-                const int rate = 44100;
-                int n = rate * 6 / 100;
-                var data = new float[n];
-                var rnd = new System.Random(7);
-                for (int i = 0; i < n; i++)
-                {
-                    float t = i / (float)rate;
-                    float env = Mathf.Exp(-t * 90);
-                    data[i] = env * (0.55f * ((float)rnd.NextDouble() * 2 - 1) + 0.45f * Mathf.Sin(2 * Mathf.PI * 1250 * t) + 0.25f * Mathf.Sin(2 * Mathf.PI * 2700 * t));
-                }
-                clack = AudioClip.Create("dado", n, 1, rate, false);
-                clack.SetData(data, 0);
+                rollClip = Resources.Load<AudioClip>("Sonidos/dados");
+                if (rollClip == null) Debug.LogWarning("[fundo] falta el sonido Resources/Sonidos/dados");
             }
-            audioSrc.pitch = Random.Range(0.9f, 1.15f);
-            audioSrc.PlayOneShot(clack, 0.15f + 0.45f * strength);
+            if (rollClip == null) return;
+            audioSrc.Stop();
+            audioSrc.clip = rollClip;
+            audioSrc.volume = ROLL_VOLUME * Random.Range(0.9f, 1f);
+            audioSrc.pitch = Random.Range(0.97f, 1.03f); // cada tirada suena un poco distinta
+            audioSrc.PlayDelayed(Mathf.Max(0, hitAt - LEAD));
         }
     }
 }
