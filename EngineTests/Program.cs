@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using FundoChile.Core;
+using FundoChile.Net;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -66,6 +67,8 @@ static class Program
             Console.WriteLine($"step mid: {sw.Elapsed.TotalMilliseconds / 50:F2} ms");
         }
         RandomGames();
+        BotTests();
+        BotGames();
         Console.WriteLine(failures == 0 ? "OK: todas las pruebas pasaron" : $"{failures} fallas");
         return failures == 0 ? 0 : 1;
     }
@@ -139,6 +142,70 @@ static class Program
             }
             Console.WriteLine($"partida {g}: {steps} pasos, {s.status}, {sw.ElapsedMilliseconds} ms");
         }
+    }
+
+    static GameState NewBotGame(int n)
+    {
+        var s = Apply(null, new GameAction("create") { code = "BOTS", playerId = "bot-0", name = "Bot 0" });
+        for (int i = 1; i < n; i++) s = Apply(s, new GameAction("join") { playerId = "bot-" + i, name = "Bot " + i });
+        return Apply(s, new GameAction("start") { playerId = "bot-0" });
+    }
+
+    // El caso que congelaba la partida: un bot con deuda y casas disparejas en una zona.
+    // Antes intentaba vender en la primera propiedad (la de menos casas) y el motor lo rechazaba para siempre.
+    static void BotTests()
+    {
+        var s = NewBotGame(3);
+        var me = s.Current;
+        var grp = BoardData.SQUARES.First(q => q.Type == "property" && BoardData.GroupSquares(q.Group).Count == 3).Group;
+        var sqs = BoardData.GroupSquares(grp);
+        int[] houses = { 1, 2, 2 };
+        for (int k = 0; k < sqs.Count; k++) s.props[sqs[k]] = new Prop { owner = me.id, houses = houses[k] };
+        me.money = -50;
+        var a = Bots.Next(s, 5000, false);
+        Check(a != null && a.type == "sellHouse" && s.props[a.square.Value].houses == 2, "bot con deuda vende donde hay más casas");
+        Check(a != null && Engine.Reduce(s, a).Error == null, "la venta del bot es válida");
+
+        // sin nada que vender ni hipotecar, quiebra en vez de quedarse pegado
+        s = NewBotGame(2);
+        s.Current.money = -10;
+        a = Bots.Next(s, 5000, false);
+        Check(a != null && a.type == "bankrupt", "bot sin bienes y con deuda se declara en quiebra");
+    }
+
+    // Partidas completas solo entre bots, como el modo práctica: nunca deben quedar sin una acción
+    // válida y tienen que terminar.
+    static void BotGames()
+    {
+        int ended = 0, games = 40;
+        long totalActions = 0;
+        for (int g = 0; g < games; g++)
+        {
+            var s = NewBotGame(2 + g % 5);
+            long now = 10_000;
+            int actions = 0;
+            string stuck = null;
+            for (; actions < 40_000 && s.status == "playing"; actions++)
+            {
+                now += 800;
+                var a = Bots.Next(s, now, false);
+                if (a == null)
+                {
+                    // lo que en el juego hace el reloj: cerrar la subasta o terminar el turno solo
+                    if (s.auction != null) a = new GameAction("closeAuction") { playerId = s.Current.id, now = Math.Max(now, s.auction.endsAt) };
+                    else { stuck = $"fase {s.phase}, turno de {s.Current.id}, plata {s.Current.money}, tirar: {Engine.Reduce(s, new GameAction("roll") { playerId = s.Current.id, now = now }).Error}, debe negociar: {Engine.MustTradeNow(s, s.Current)}, propuso: {s.turnProposed}"; break; }
+                }
+                var r = Engine.Reduce(s, a);
+                if (r.Error != null) { stuck = $"{a.type} rechazado: {r.Error}"; break; }
+                s = r.State;
+            }
+            totalActions += actions;
+            if (s.status != "playing") ended++;
+            Check(stuck == null, $"partida de bots {g}: se quedó pegada ({stuck})");
+            Console.WriteLine($"bots {g}: {2 + g % 5} jugadores, {actions} acciones, {s.status}");
+        }
+        Console.WriteLine($"partidas de bots terminadas: {ended}/{games}, promedio {totalActions / games} acciones");
+        Check(ended == games, $"todas las partidas de bots terminan ({ended}/{games})");
     }
 
     static GameState Step(GameState s)

@@ -24,6 +24,8 @@ namespace FundoChile.UI
         static readonly Color Paper = Hex("#ece6da");
         static readonly Color Muted = new Color(0.78f, 0.75f, 0.68f, 1f);
         static readonly Color Ember = Hex("#c9a14a");
+        // el "&" va en cursiva: su parte de arriba queda un poco a la derecha de su centro
+        const float AmpLean = 6f;
 
         CanvasGroup titleGroup, subGroup, skipGroup, menuGroup;
         Image bg, glow, line;
@@ -122,12 +124,17 @@ namespace FundoChile.UI
                 new Seg("A", 30, Alpha(Muted, 0.75f), FontStyle.Italic));
             a.name = "a";
 
-            Tracked(title, new Vector2(0, 22), 0.16f,
+            var names = Tracked(title, new Vector2(0, 22), 0.16f,
                 new Seg("OSITO", 104, Paper, FontStyle.Normal),
                 new Seg(" ", 104, Paper, FontStyle.Normal),
                 new Seg("&", 118, Ember, FontStyle.Italic),
                 new Seg(" ", 104, Paper, FontStyle.Normal),
                 new Seg("SEON", 104, Paper, FontStyle.Normal));
+
+            // la "A" va justo encima del "&" (que no queda al centro: OSITO es más ancho que SEON)
+            foreach (var letter in names.GetComponentsInChildren<Text>())
+                if (letter.text == "&")
+                    a.anchoredPosition = new Vector2(names.anchoredPosition.x + letter.rectTransform.anchoredPosition.x + AmpLean, a.anchoredPosition.y);
 
             // subtítulo y línea aparecen un poco después
             var sub = Rect("subtitulo", root);

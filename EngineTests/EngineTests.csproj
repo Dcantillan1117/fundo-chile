@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Assets/FundoChile/Scripts/Core/*.cs" />
+    <Compile Include="../Assets/FundoChile/Scripts/Net/Bots.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />

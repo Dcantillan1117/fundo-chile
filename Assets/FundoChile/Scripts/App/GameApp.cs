@@ -25,6 +25,7 @@ namespace FundoChile.App
         public CameraRig Cam { get; private set; }
         public Screens Screens { get; private set; }
         public bool IsPractice => Backend == Practice;
+        public static bool AutoPlay { get; private set; }
 
         public event Action StateChanged;
 
@@ -46,7 +47,9 @@ namespace FundoChile.App
             I = this;
             Application.targetFrameRate = 120;
             Application.runInBackground = true;
-            MyId = Ids.NewPlayerId();
+            // prueba: FundoChile.exe -fcautoplay -> en la práctica la máquina también juega por ti, más rápido
+            AutoPlay = Array.IndexOf(Environment.GetCommandLineArgs(), "-fcautoplay") >= 0;
+            MyId = AutoPlay ? "bot-" + Ids.NewPlayerId() : Ids.NewPlayerId();
 
             var cfg = FundoConfig.Load();
             if (cfg != null) Online = new FirebaseBackend(cfg.databaseURL, this);
@@ -233,9 +236,10 @@ namespace FundoChile.App
                     var a = Bots.Next(s, now, moving || Screens.RevealBusy);
                     if (a != null)
                     {
-                        nextBot = Time.unscaledTime + (a.type == "roll" ? 0.9f : 0.75f);
+                        nextBot = Time.unscaledTime + (a.type == "roll" ? 0.9f : 0.75f) * (AutoPlay ? 0.25f : 1f);
                         a.now = now;
-                        Practice.Dispatch(Room, a, err => { if (err != null) Debug.Log("Bot: " + err); });
+                        Practice.Dispatch(Room, a, err => { if (err != null) Debug.LogWarning("Bot: " + a.type + " rechazado: " + err); });
+                        if (AutoPlay) Debug.Log($"[autoplay] {a.type} {a.playerId} -> estado {Practice.Peek(Room)?.status}");
                     }
                 }
             }
