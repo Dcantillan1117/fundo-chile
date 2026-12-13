@@ -27,7 +27,10 @@ namespace FundoChile.View
             fig.SetParent(t, false);
             fig.localPosition = new Vector3(0, 0.066f, 0);
 
-            switch (Core.BoardData.TokenIndex(tokenId))
+            int index = Core.BoardData.TokenIndex(tokenId);
+            // las fichas con modelo descargado (ver ModelToken); si el archivo faltara, queda la figura armada a mano
+            if (Models.TryGetValue(index, out var spec) && ModelToken.Place(fig, spec, Matte)) return root;
+            switch (index)
             {
                 case 0: Moai(fig); break;
                 case 1: Penguin(fig); break;
@@ -45,18 +48,73 @@ namespace FundoChile.View
             return root;
         }
 
+        // Modelos de Poly Pizza (autores y licencias en CREDITOS-MODELOS.md). yaw gira la figura para que mire
+        // hacia -Z, como las demás; height y maxWidth la hacen caber sobre la peana.
+        static readonly System.Collections.Generic.Dictionary<int, ModelToken.Spec> Models = new System.Collections.Generic.Dictionary<int, ModelToken.Spec>
+        {
+            [1] = new ModelToken.Spec { file = "pinguino", height = 0.58f },
+            [2] = new ModelToken.Spec { file = "llama", height = 0.62f },
+            [4] = new ModelToken.Spec { file = "aji", height = 0.55f },
+            [5] = new ModelToken.Spec { file = "micro", height = 0.42f, maxWidth = 0.64f },
+            [6] = new ModelToken.Spec { file = "caballo", height = 0.6f },
+            [8] = new ModelToken.Spec { file = "velero", height = 0.66f, maxWidth = 0.62f },
+            [9] = new ModelToken.Spec { file = "guitarra", height = 0.62f },
+            [10] = new ModelToken.Spec { file = "uva", height = 0.52f },
+            [11] = new ModelToken.Spec { file = "condor", height = 0.55f, maxWidth = 0.56f, tint = CondorColors },
+        };
+
+        // El modelo es un jote: se pinta como cóndor andino (negro, collar blanco y cabeza rosada).
+        static Color CondorColors(Color c)
+        {
+            float lum = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
+            if (c.r > c.g + 0.18f && c.r > 0.35f) return Paleta.FichaPielCondor;
+            if (lum > 0.72f) return Paleta.FichaBlanco;
+            if (lum < 0.4f) return Paleta.FichaNegro;
+            return c;
+        }
+
+        // Moái: casi todo cabeza, larga y angosta, con la frente pesada que deja los ojos en sombra,
+        // nariz larga y ancha abajo, labios finos, mentón marcado, orejas largas y el pukao rojizo encima.
         static void Moai(Transform f)
         {
             var stone = M(Paleta.FichaPiedra);
             var dark = M(Paleta.FichaPiedraOscura);
-            Box(f, new Vector3(0, 0.12f, 0), new Vector3(0.26f, 0.24f, 0.2f), stone);          // cuerpo
-            Box(f, new Vector3(0, 0.38f, 0.01f), new Vector3(0.2f, 0.32f, 0.2f), stone);       // cabeza
-            Box(f, new Vector3(0, 0.47f, -0.09f), new Vector3(0.21f, 0.05f, 0.06f), dark);     // ceja
-            Box(f, new Vector3(0, 0.37f, -0.12f), new Vector3(0.06f, 0.14f, 0.06f), stone);    // nariz
-            Box(f, new Vector3(0, 0.27f, -0.105f), new Vector3(0.12f, 0.025f, 0.02f), dark);   // boca
-            Box(f, new Vector3(-0.115f, 0.36f, 0.01f), new Vector3(0.03f, 0.16f, 0.06f), stone); // orejas largas
-            Box(f, new Vector3(0.115f, 0.36f, 0.01f), new Vector3(0.03f, 0.16f, 0.06f), stone);
-            Cyl(f, new Vector3(0, 0.575f, 0.01f), new Vector3(0.17f, 0.035f, 0.17f), M(Paleta.FichaPukao)); // pukao
+            Frustum(f, new Vector3(0, 0, 0), new Vector2(0.24f, 0.16f), new Vector2(0.22f, 0.15f), 0.17f, stone);            // torso
+            Box(f, new Vector3(0, 0.08f, -0.078f), new Vector3(0.17f, 0.018f, 0.012f), dark);                              // manos sobre la guata
+            Box(f, new Vector3(-0.1f, 0.11f, -0.07f), new Vector3(0.018f, 0.08f, 0.012f), dark);                          // brazos tallados
+            Box(f, new Vector3(0.1f, 0.11f, -0.07f), new Vector3(0.018f, 0.08f, 0.012f), dark);
+            Frustum(f, new Vector3(0, 0.17f, 0.01f), new Vector2(0.2f, 0.17f), new Vector2(0.17f, 0.16f), 0.34f, stone);     // cabeza
+            Box(f, new Vector3(0, 0.445f, -0.085f), new Vector3(0.19f, 0.045f, 0.06f), stone);                             // frente
+            Box(f, new Vector3(-0.047f, 0.41f, -0.077f), new Vector3(0.06f, 0.028f, 0.012f), dark);                        // cuencas
+            Box(f, new Vector3(0.047f, 0.41f, -0.077f), new Vector3(0.06f, 0.028f, 0.012f), dark);
+            Frustum(f, new Vector3(0, 0.3f, -0.1f), new Vector2(0.075f, 0.06f), new Vector2(0.035f, 0.025f), 0.125f, stone); // nariz
+            Box(f, new Vector3(0, 0.27f, -0.083f), new Vector3(0.1f, 0.014f, 0.012f), dark);                               // labios
+            Box(f, new Vector3(0, 0.215f, -0.075f), new Vector3(0.15f, 0.07f, 0.04f), stone);                              // mentón
+            Box(f, new Vector3(-0.1f, 0.36f, 0.01f), new Vector3(0.026f, 0.16f, 0.05f), stone);                            // orejas largas
+            Box(f, new Vector3(0.1f, 0.36f, 0.01f), new Vector3(0.026f, 0.16f, 0.05f), stone);
+            Cyl(f, new Vector3(0, 0.545f, 0.015f), new Vector3(0.15f, 0.035f, 0.15f), M(Paleta.FichaPukao));               // pukao
+        }
+
+        // Caja que se angosta hacia arriba (con caras planas), para piedra tallada.
+        static GameObject Frustum(Transform p, Vector3 basePos, Vector2 bottom, Vector2 top, float h, Material m)
+        {
+            Vector3 B(float sx, float sz) => new Vector3(sx * bottom.x / 2, 0, sz * bottom.y / 2);
+            Vector3 T(float sx, float sz) => new Vector3(sx * top.x / 2, h, sz * top.y / 2);
+            var v = new System.Collections.Generic.List<Vector3>();
+            var t = new System.Collections.Generic.List<int>();
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                int i = v.Count;
+                v.Add(a); v.Add(b); v.Add(c); v.Add(d);
+                t.Add(i); t.Add(i + 1); t.Add(i + 2); t.Add(i); t.Add(i + 2); t.Add(i + 3);
+            }
+            Quad(B(-1, -1), T(-1, -1), T(1, -1), B(1, -1)); // frente (-Z)
+            Quad(B(1, 1), T(1, 1), T(-1, 1), B(-1, 1));     // atrás
+            Quad(B(-1, 1), T(-1, 1), T(-1, -1), B(-1, -1)); // izquierda
+            Quad(B(1, -1), T(1, -1), T(1, 1), B(1, 1));     // derecha
+            Quad(T(-1, -1), T(-1, 1), T(1, 1), T(1, -1));   // arriba
+            Quad(B(-1, 1), B(-1, -1), B(1, -1), B(1, 1));   // abajo
+            return MeshObj("piedra", p, Kit.Build("tronco", v, t), m, basePos, Vector3.one);
         }
 
         static void Penguin(Transform f)
@@ -92,20 +150,27 @@ namespace FundoChile.View
             Box(f, new Vector3(0, 0.31f, 0.03f), new Vector3(0.225f, 0.012f, 0.205f), M(Paleta.FichaAmarillo)); // franja de la manta
         }
 
+        // Empanada de pino al horno: rectangular de esquinas redondas, inflada al medio, con el repulgue
+        // doblado en tres lados, el doblez de la masa atrás y algunas partes más tostadas.
         static void Empanada(Transform f)
         {
-            // de pie sobre un platito, para que se vea del mismo alto que las demás
-            Cyl(f, new Vector3(0, 0.015f, 0), new Vector3(0.36f, 0.015f, 0.36f), M(Paleta.FichaBlanco));
-            var dough = M(Paleta.FichaMasa);
+            var dough = Mat(Paleta.FichaMasa, 0.45f); // con brillo de huevo batido
             var crimp = M(Paleta.FichaMasaTostada);
-            var e = Ball(f, new Vector3(0, 0.2f, 0), new Vector3(0.44f, 0.34f, 0.2f), dough);
-            e.transform.localRotation = Quaternion.Euler(0, 0, 0);
-            // repulgue: una fila de pellizcos siguiendo el borde de arriba
+            var e = new GameObject("empanada").transform;
+            e.SetParent(f, false);
+            e.localRotation = Quaternion.Euler(-24, 0, 0); // levantada hacia adelante, para que se lea desde la cámara
+            e.localPosition = new Vector3(0, 0.07f, 0.02f);
+            Frustum(e, Vector3.zero, new Vector2(0.44f, 0.3f), new Vector2(0.36f, 0.22f), 0.09f, dough);
+            Ball(e, new Vector3(0, 0.085f, 0.005f), new Vector3(0.34f, 0.1f, 0.21f), dough);          // relleno que la infla
+            // repulgue: pellizcos al frente y a los lados
             for (int i = 0; i < 9; i++)
-            {
-                float a = Mathf.Lerp(-70, 70, i / 8f) * Mathf.Deg2Rad;
-                Ball(f, new Vector3(Mathf.Sin(a) * 0.2f, 0.2f + Mathf.Cos(a) * 0.155f, 0), new Vector3(0.065f, 0.055f, 0.07f), crimp);
-            }
+                Ball(e, new Vector3(Mathf.Lerp(-0.19f, 0.19f, i / 8f), 0.03f, -0.155f), new Vector3(0.055f, 0.045f, 0.05f), crimp);
+            for (int s = -1; s <= 1; s += 2)
+                for (int i = 0; i < 5; i++)
+                    Ball(e, new Vector3(s * 0.225f, 0.03f, Mathf.Lerp(-0.1f, 0.11f, i / 4f)), new Vector3(0.05f, 0.045f, 0.055f), crimp);
+            Cyl(e, new Vector3(0, 0.035f, 0.15f), new Vector3(0.06f, 0.2f, 0.06f), crimp).transform.localRotation = Quaternion.Euler(0, 0, 90); // doblez
+            Ball(e, new Vector3(-0.07f, 0.13f, -0.03f), new Vector3(0.07f, 0.02f, 0.05f), crimp);     // tostado
+            Ball(e, new Vector3(0.08f, 0.125f, 0.04f), new Vector3(0.06f, 0.02f, 0.04f), crimp);
         }
 
         static void Aji(Transform f)

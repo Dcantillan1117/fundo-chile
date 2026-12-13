@@ -170,6 +170,7 @@ Al pasar el mouse, el fondo se aclara un 12 % hacia blanco. Un botón desactivad
 
 ## Fichas, casas y edificio
 
+- **Fichas con modelo:** nueve fichas usan modelos 3D low-poly hechos por personas (Poly Pizza, CC0 o CC-BY), con sus propios colores, sobre la misma peana. Se leen con `View/ModelToken.cs`; los créditos van en `CREDITOS-MODELOS.md`. Un modelo nuevo tiene que ser low-poly, de colores planos y con licencia CC0 o CC-BY.
 - **Fichas** (`View/TokenFactory.cs`): figuras de madera pintada, todas con las mismas reglas. Van sobre una peana del color del jugador, con el canto en dos escalones y un aro `ficha-aro`. La figura mide unos 0,6 de alto. Los colores son los `Ficha…` de la paleta y el acabado es mate: solo brillan el vidrio de la micro, el ají y la lava. Cada figura mira hacia -Z.
 - **Casas** (`View/BuildingFactory.cs`): casita chilena de muros `verde-casas` (el mismo verde de "2 casas" en las tarjetas), techo de tejas `techo-casa`, puerta `puerta-casa`, una ventana iluminada `ventana-edificio` y chimenea `cornisa`. Van en fila sobre la franja de la zona, con la puerta hacia afuera del tablero.
 - **Edificio:** bloque `edificio` de cuatro pisos, con zócalo y cornisa `cornisa`, ventanas iluminadas por los cuatro lados y la puerta abajo, al frente.

@@ -9,6 +9,7 @@ Se juega online con amigos usando un código de sala de 4 letras (la partida se 
 - Las casillas especiales llevan un ícono impreso: ancla en los puertos, ampolleta y gota en los servicios, signo de pregunta en Fortuna, estrella en Cosas de Chile, monedas y auto en los impuestos.
 - Cuando una ficha avanza, la cámara se acerca y la sigue hasta que llega (se puede apagar con el botón "Seguir ficha").
 - Al hacer clic en una propiedad, su tarjeta muestra una foto real del lugar (fotos de Wikimedia Commons; autores y licencias en [CREDITOS-FOTOS.md](CREDITOS-FOTOS.md)).
+- Varias fichas usan modelos 3D low-poly de [Poly Pizza](https://poly.pizza) (CC0 y CC-BY; autores en [CREDITOS-MODELOS.md](CREDITOS-MODELOS.md)).
 - Cámara: clic derecho y arrastrar para girar, rueda para acercar, Espacio para volver a la vista inicial (también hay vista aérea).
 - Modo **contra la máquina** con 1 a 5 rivales.
 
