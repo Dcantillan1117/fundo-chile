@@ -11,17 +11,17 @@ namespace FundoChile.UI
 {
     public static class UIKit
     {
-        public static readonly Color Ink = Hex("#1d2433");
-        public static readonly Color Muted = Hex("#6b7280");
-        public static readonly Color Cream = Hex("#fffdf6");
-        public static readonly Color Paper = Hex("#f6efdc");
-        public static readonly Color Red = Hex("#d52b1e");
-        public static readonly Color RedDark = Hex("#a81f15");
-        public static readonly Color Blue = Hex("#163f80");
-        public static readonly Color BlueDark = Hex("#0b2a5b");
-        public static readonly Color Gold = Hex("#e8a317");
-        public static readonly Color Line = Hex("#e3dac3");
-        public static readonly Color Green = Hex("#1f9d55");
+        public static readonly Color Ink = Paleta.Tinta;
+        public static readonly Color Muted = Paleta.Apagado;
+        public static readonly Color Cream = Paleta.Crema;
+        public static readonly Color Paper = Paleta.Papel;
+        public static readonly Color Red = Paleta.Rojo;
+        public static readonly Color RedDark = Paleta.RojoOscuro;
+        public static readonly Color Blue = Paleta.Azul;
+        public static readonly Color BlueDark = Paleta.AzulOscuro;
+        public static readonly Color Gold = Paleta.Oro;
+        public static readonly Color Line = Paleta.Linea;
+        public static readonly Color Green = Paleta.Verde;
 
         static Sprite round, roundSmall, circle;
 
@@ -161,10 +161,10 @@ namespace FundoChile.UI
             {
                 case Style.Primary: bg = Red; fg = Color.white; pressed = RedDark; break;
                 case Style.Blue: bg = Blue; fg = Color.white; pressed = BlueDark; break;
-                case Style.Gold: bg = Gold; fg = Ink; pressed = Hex("#c58a10"); break;
-                case Style.Danger: bg = Hex("#fde8e6"); fg = RedDark; pressed = Hex("#f8cfca"); break;
+                case Style.Gold: bg = Gold; fg = Ink; pressed = Paleta.OroOscuro; break;
+                case Style.Danger: bg = Paleta.AvisoFondo; fg = RedDark; pressed = Paleta.AvisoPresionado; break;
                 case Style.Ghost: bg = Alpha(Color.white, 0.0f); fg = Ink; pressed = Alpha(Ink, 0.08f); break;
-                default: bg = Hex("#f3ecd9"); fg = Ink; pressed = Hex("#e6dcc2"); break;
+                default: bg = Paleta.Arena; fg = Ink; pressed = Paleta.ArenaPresionada; break;
             }
             var img = Panel(parent, Color.white, name, RoundSmall);
             var b = img.gameObject.AddComponent<Button>();

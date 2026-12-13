@@ -1,5 +1,6 @@
 // Dados 3D: caen girando al centro del tablero y muestran el resultado de la jugada.
 using TMPro;
+using FundoChile.UI;
 using UnityEngine;
 using static FundoChile.View.Kit;
 
@@ -19,10 +20,10 @@ namespace FundoChile.View
             {
                 var d = new GameObject("dado").transform;
                 d.SetParent(transform, false);
-                Box(d, Vector3.zero, Vector3.one * SIZE, Mat("#fdfdf8", 0.6f));
+                Box(d, Vector3.zero, Vector3.one * SIZE, Mat(Paleta.Dado, 0.6f));
                 // aristas suaves
                 foreach (var ax in new[] { Vector3.right, Vector3.up, Vector3.forward })
-                    Box(d, Vector3.zero, Vector3.one * SIZE * 0.98f + ax * SIZE * 0.04f, Mat("#f1efe6", 0.6f));
+                    Box(d, Vector3.zero, Vector3.one * SIZE * 0.98f + ax * SIZE * 0.04f, Mat(Paleta.DadoBorde, 0.6f));
                 AddPips(d);
                 d.localPosition = restPos[k];
                 d.gameObject.SetActive(false);
@@ -50,7 +51,7 @@ namespace FundoChile.View
             if (v >= 4) { pts.Add(new Vector2(-o, o)); pts.Add(new Vector2(o, -o)); }
             if (v == 6) { pts.Add(new Vector2(-o, 0)); pts.Add(new Vector2(o, 0)); }
             var rot = Quaternion.FromToRotation(Vector3.up, n);
-            var pip = v == 1 ? Mat("#d52b1e", 0.5f) : Mat("#163f80", 0.5f);
+            var pip = v == 1 ? Mat(Paleta.Rojo, 0.5f) : Mat(Paleta.Azul, 0.5f);
             foreach (var p in pts)
             {
                 var local = rot * new Vector3(p.x * SIZE, SIZE / 2 + 0.002f, p.y * SIZE);
@@ -190,13 +191,13 @@ namespace FundoChile.View
         {
             if (resultText == null)
             {
-                resultText = Title3D(transform, "", new Vector3(0, 0.01f, -0.95f), 0.62f, Hex("#163f80"));
-                resultSub = Text3D(transform, "", new Vector3(0, 0.01f, -1.45f), 0.22f, Hex("#6b5e45"), TextAnchor.MiddleCenter, FontStyle.Bold);
+                resultText = Title3D(transform, "", new Vector3(0, 0.01f, -0.95f), 0.62f, Paleta.Azul);
+                resultSub = Text3D(transform, "", new Vector3(0, 0.01f, -1.45f), 0.22f, Paleta.TierraTexto, TextAnchor.MiddleCenter, FontStyle.Bold);
             }
             int total = values[0] + values[1];
             resultText.text = total.ToString();
             resultSub.text = values[0] + " + " + values[1] + (values[0] == values[1] ? "  ¡dobles!" : "");
-            resultText.color = values[0] == values[1] ? Hex("#d52b1e") : Hex("#163f80");
+            resultText.color = values[0] == values[1] ? Paleta.Rojo : Paleta.Azul;
             resultText.gameObject.SetActive(visible);
             resultSub.gameObject.SetActive(visible);
         }

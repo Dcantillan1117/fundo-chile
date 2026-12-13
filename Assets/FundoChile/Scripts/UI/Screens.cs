@@ -75,7 +75,7 @@ namespace FundoChile.UI
             VStack(card, 14, 36);
             Fit(card);
 
-            var title = Title(card.transform, "<color=#163f80>FUNDO</color> <color=#d52b1e>CHILE</color>", 64, Ink, TextAnchor.MiddleLeft, heavy: true);
+            var title = Title(card.transform, "<color=" + Paleta.Html(Paleta.Azul) + ">FUNDO</color> <color=" + Paleta.Html(Paleta.Rojo) + ">CHILE</color>", 64, Ink, TextAnchor.MiddleLeft, heavy: true);
             Size(title, 90, 90);
             var sub = Label(card.transform, "Compra, arrienda y construye de Arica a Punta Arenas.\nJuega online con tus amigos usando un código de sala.", 21, Muted);
             Size(sub, 60, 60);
@@ -190,7 +190,7 @@ namespace FundoChile.UI
                 ol.effectColor = Red;
                 ol.effectDistance = new Vector2(2, -2);
             }
-            if (field.targetGraphic is Image img) img.color = Hex("#fff1ef");
+            if (field.targetGraphic is Image img) img.color = Paleta.ErrorCampo;
             error.text = message;
             error.gameObject.SetActive(true);
             if (!focus) return; // otro campo con error ya se lleva el foco y la sacudida
@@ -264,7 +264,7 @@ namespace FundoChile.UI
             Label(card.transform, practice ? "Juegas contra la máquina. Elige tu ficha y comienza." : "Comparte el código: tus amigos lo escriben en \"Unirse\".", 18, Muted).gameObject.AddComponent<LayoutElement>().preferredHeight = 48;
 
             var myTok = string.IsNullOrEmpty(me.token) ? null : BoardData.TokenName(me.token);
-            Label(card.transform, "Elige tu ficha" + (myTok != null ? "  <color=#6b7280>· tienes " + myTok + "</color>" : ""), 20, Ink, TextAnchor.MiddleLeft, FontStyle.Bold).gameObject.AddComponent<LayoutElement>().preferredHeight = 28;
+            Label(card.transform, "Elige tu ficha" + (myTok != null ? "  <color=" + Paleta.Html(Paleta.Apagado) + ">· tienes " + myTok + "</color>" : ""), 20, Ink, TextAnchor.MiddleLeft, FontStyle.Bold).gameObject.AddComponent<LayoutElement>().preferredHeight = 28;
             var grid = Rect("fichas", card.transform);
             var gl = grid.gameObject.AddComponent<GridLayoutGroup>();
             gl.cellSize = new Vector2(88, 88);
@@ -305,7 +305,7 @@ namespace FundoChile.UI
                 pic.sprite = FundoChile.View.TokenIcons.Get(p.token);
                 pic.preserveAspect = true;
                 Size(pic, 40, 40, 40, 40);
-                var nm = Label(row.transform, $"<b>{p.name}</b>  ·  {BoardData.TokenName(p.token)}" + (p.id == s.hostId ? "  <color=#b7791f>(anfitrión)</color>" : "") + (p.id == me.id ? "  <color=#163f80>(tú)</color>" : ""), 20);
+                var nm = Label(row.transform, $"<b>{p.name}</b>  ·  {BoardData.TokenName(p.token)}" + (p.id == s.hostId ? "  <color=" + Paleta.Html(Paleta.OroTostado) + ">(anfitrión)</color>" : "") + (p.id == me.id ? "  <color=" + Paleta.Html(Paleta.Azul) + ">(tú)</color>" : ""), 20);
                 Size(nm, 30, 30, -1, -1, 1);
             }
 

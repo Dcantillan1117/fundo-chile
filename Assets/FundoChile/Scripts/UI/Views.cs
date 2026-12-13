@@ -15,13 +15,13 @@ namespace FundoChile.UI
     // Tarjeta de propiedad (título de dominio), como en los juegos de mesa.
     public static class DeedCard
     {
-        public static Color ZoneColor(SquareInfo sq) => sq.Type == "property" ? Hex(GROUPS[sq.Group].Color) : sq.Type == "port" ? Hex("#1e3a5f") : Hex("#4b5563");
+        public static Color ZoneColor(SquareInfo sq) => sq.Type == "property" ? Hex(GROUPS[sq.Group].Color) : sq.Type == "port" ? Paleta.PuertoTarjeta : Paleta.ServicioTarjeta;
 
         public static RectTransform Make(Transform parent, int i, Prop pr, UnityAction onClick, float scale = 1f, bool selected = false)
         {
             var sq = SQUARES[i];
             float w = 124 * scale, h = 166 * scale;
-            var card = Panel(parent, selected ? Hex("#fff1c4") : Hex("#fffdf7"), "tarjeta " + sq.Name, RoundSmall, true);
+            var card = Panel(parent, selected ? Paleta.Seleccion : Paleta.Crema, "tarjeta " + sq.Name, RoundSmall, true);
             var outline = card.gameObject.AddComponent<Outline>();
             outline.effectColor = selected ? Gold : Line;
             outline.effectDistance = selected ? new Vector2(3, -3) : new Vector2(1, -1);
@@ -49,8 +49,8 @@ namespace FundoChile.UI
 
             string line = sq.Type == "property" ? "Arriendo " + Fmt(PropertyRents(sq)[pr != null ? pr.houses : 0])
                 : sq.Type == "port" ? "Desde " + Fmt(PORT_RENT[1]) : "Según los dados";
-            string houses = pr != null && pr.houses > 0 ? (pr.houses == 5 ? "\n<color=#c0392b>Edificio</color>" : $"\n<color=#2f9e57>{pr.houses} casa{(pr.houses > 1 ? "s" : "")}</color>") : "";
-            var body = Label(card.transform, line + houses, Mathf.RoundToInt(13 * scale), Hex("#374151"), TextAnchor.MiddleCenter);
+            string houses = pr != null && pr.houses > 0 ? (pr.houses == 5 ? "\n<color=" + Paleta.Html(Paleta.Edificio) + ">Edificio</color>" : $"\n<color={Paleta.Html(Paleta.VerdeCasas)}>{pr.houses} casa{(pr.houses > 1 ? "s" : "")}</color>") : "";
+            var body = Label(card.transform, line + houses, Mathf.RoundToInt(13 * scale), Paleta.TextoTarjeta, TextAnchor.MiddleCenter);
             body.rectTransform.anchorMin = new Vector2(0, 0.2f);
             body.rectTransform.anchorMax = new Vector2(1, 0.56f);
             body.rectTransform.offsetMin = body.rectTransform.offsetMax = Vector2.zero;
@@ -71,7 +71,7 @@ namespace FundoChile.UI
                 stamp.enableAutoSizing = true;
                 stamp.fontSizeMin = 6;
                 stamp.fontSizeMax = stamp.fontSize;
-                var laps = Panel(card.transform, (pr.laps ?? 0) >= MORTGAGE_LAPS - 1 ? Red : Hex("#7a1a14"), "vueltas", RoundSmall);
+                var laps = Panel(card.transform, (pr.laps ?? 0) >= MORTGAGE_LAPS - 1 ? Red : Paleta.RojoProfundo, "vueltas", RoundSmall);
                 laps.rectTransform.anchorMin = new Vector2(0, 0);
                 laps.rectTransform.anchorMax = new Vector2(1, 0);
                 laps.rectTransform.pivot = new Vector2(0.5f, 0);
@@ -99,7 +99,7 @@ namespace FundoChile.UI
         // Foto del lugar recortada para llenar el recuadro, con el crédito del autor encima.
         public static void Photo(Transform parent, Texture2D tex, string credit, float w, float h)
         {
-            var frame = Panel(parent, Hex("#1d2433"), "foto", RoundSmall);
+            var frame = Panel(parent, Paleta.Tinta, "foto", RoundSmall);
             Size(frame, h, h, w, w);
             frame.gameObject.AddComponent<Mask>().showMaskGraphic = true;
             var img = new GameObject("imagen", typeof(RectTransform)).AddComponent<RawImage>();
@@ -148,7 +148,7 @@ namespace FundoChile.UI
                 {
                     string label = h == 0 ? "Arriendo" : h == 5 ? "Con edificio" : $"Con {h} casa{(h > 1 ? "s" : "")}";
                     bool hl = pr != null && pr.houses == h;
-                    Label(info, (hl ? "<b>" : "") + $"{label}: {Fmt(rents[h])}" + (hl ? "  <color=#d52b1e><</color></b>" : ""), 19).gameObject.AddComponent<LayoutElement>().preferredHeight = 24;
+                    Label(info, (hl ? "<b>" : "") + $"{label}: {Fmt(rents[h])}" + (hl ? "  <color=" + Paleta.Html(Paleta.Rojo) + "><</color></b>" : ""), 19).gameObject.AddComponent<LayoutElement>().preferredHeight = 24;
                 }
                 var zone = string.Join(", ", GroupSquares(sq.Group).Select(g => SQUARES[g].Name));
                 Label(info, $"Con toda la zona ({zone}) el arriendo sin casas se duplica. Cada casa cuesta {Fmt(GROUPS[sq.Group].House)}.", 16, Muted).gameObject.AddComponent<LayoutElement>().preferredHeight = 60;
@@ -166,7 +166,7 @@ namespace FundoChile.UI
                 Label(info, $"Precio: <b>{Fmt(sq.Price)}</b>   ·   Hipoteca: {Fmt(sq.Price / 2)}", 18).gameObject.AddComponent<LayoutElement>().preferredHeight = 26;
                 Label(info, "Dueño: " + (owner != null ? $"<b><color={owner.color}>{owner.name}</color></b>" : "el banco") + (pr != null && pr.mortgaged ? " (hipotecada)" : ""), 18).gameObject.AddComponent<LayoutElement>().preferredHeight = 26;
                 if (pr != null && pr.mortgaged)
-                    Label(info, $"<color=#a81f15>Lleva {pr.laps ?? 0} de {MORTGAGE_LAPS} vueltas por la Salida. Si no se levanta la hipoteca antes de la vuelta {MORTGAGE_LAPS}, se remata entre los demás y el dueño recibe el 50%.</color>", 16).gameObject.AddComponent<LayoutElement>().preferredHeight = 64;
+                    Label(info, $"<color={Paleta.Html(Paleta.RojoOscuro)}>Lleva {pr.laps ?? 0} de {MORTGAGE_LAPS} vueltas por la Salida. Si no se levanta la hipoteca antes de la vuelta {MORTGAGE_LAPS}, se remata entre los demás y el dueño recibe el 50%.</color>", 16).gameObject.AddComponent<LayoutElement>().preferredHeight = 64;
             }
 
             if (!mine) return;
@@ -261,7 +261,7 @@ namespace FundoChile.UI
             var col = Panel(parent, Paper, "lado", null);
             VStack(col, 8, 14);
             Size(col, 440, 440, 300, 300, 1, 1);
-            Label(col.transform, $"<b>{title}</b>  <color=#6b7280>(tiene {Fmt(p.money)})</color>", 20).gameObject.AddComponent<LayoutElement>().preferredHeight = 28;
+            Label(col.transform, $"<b>{title}</b>  <color={Paleta.Html(Paleta.Apagado)}>(tiene {Fmt(p.money)})</color>", 20).gameObject.AddComponent<LayoutElement>().preferredHeight = 28;
             var content = Scroll(col.transform, out var sc);
             Size(sc, 300, 300, -1, -1, -1, 1);
             Object.DestroyImmediate(content.GetComponent<VerticalLayoutGroup>());

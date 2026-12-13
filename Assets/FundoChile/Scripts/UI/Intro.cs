@@ -23,9 +23,9 @@ namespace FundoChile.UI
         // el negro se aclara mientras la cámara baja desde el cielo y al final entra el menú
         const float TextOut = 0.7f, BlackUntil = 0.9f, CamTime = 2.6f, Reveal = 1.5f, MenuAt = 2.5f, MenuIn = 0.7f;
 
-        static readonly Color Paper = Hex("#ece6da");
+        static readonly Color Paper = Paleta.IntroPapel;
         static readonly Color Muted = new Color(0.78f, 0.75f, 0.68f, 1f);
-        static readonly Color Ember = Hex("#c9a14a");
+        static readonly Color Ember = Paleta.IntroOro;
         // el "&" va en cursiva: su parte de arriba queda un poco a la derecha de su centro
         const float AmpLean = 6f;
 
@@ -70,7 +70,7 @@ namespace FundoChile.UI
                 menuGroup.alpha = 0;
             }
 
-            bg = Panel(root, Hex("#050608"), "fondo", null);
+            bg = Panel(root, Paleta.IntroFondo, "fondo", null);
             bg.sprite = null;
             bg.type = Image.Type.Simple;
             Stretch(bg.rectTransform);

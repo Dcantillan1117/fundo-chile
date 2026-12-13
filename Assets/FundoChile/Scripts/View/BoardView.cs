@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FundoChile.Core;
 using TMPro;
+using FundoChile.UI;
 using UnityEngine;
 using static FundoChile.Core.BoardData;
 using static FundoChile.View.Kit;
@@ -104,10 +105,10 @@ namespace FundoChile.View
         {
             var t = transform;
             // marco de madera y fondo del tablero
-            Box(t, new Vector3(0, -0.2f, 0), new Vector3(TOTAL + 0.7f, 0.4f, TOTAL + 0.7f), Mat("#5a3a22", 0.35f));
-            Box(t, new Vector3(0, -0.01f, 0), new Vector3(TOTAL + 0.1f, 0.06f, TOTAL + 0.1f), Mat("#24324a"));
+            Box(t, new Vector3(0, -0.2f, 0), new Vector3(TOTAL + 0.7f, 0.4f, TOTAL + 0.7f), Mat(Paleta.MesaMadera, 0.35f));
+            Box(t, new Vector3(0, -0.01f, 0), new Vector3(TOTAL + 0.1f, 0.06f, TOTAL + 0.1f), Mat(Paleta.MarcoTablero));
             // centro
-            var felt = Box(t, new Vector3(0, 0.02f, 0), new Vector3(9f - 0.06f, 0.04f, 9f - 0.06f), Mat("#efe4c8"));
+            var felt = Box(t, new Vector3(0, 0.02f, 0), new Vector3(9f - 0.06f, 0.04f, 9f - 0.06f), Mat(Paleta.Pano));
             felt.name = "centro";
             BuildCenter(t);
 
@@ -133,20 +134,20 @@ namespace FundoChile.View
 
         void BuildCenter(Transform t)
         {
-            var title = Title3D(t, "FUNDO <color=#d52b1e>CHILE</color>", new Vector3(0.1f, 0.045f, 2.85f), 0.8f, Hex("#163f80"), -6);
+            var title = Title3D(t, "FUNDO <color=" + Paleta.Html(Paleta.Rojo) + ">CHILE</color>", new Vector3(0.1f, 0.045f, 2.85f), 0.8f, Paleta.Azul, -6);
             title.richText = true;
-            Text3D(t, "el juego de propiedades de norte a sur", new Vector3(0.1f, 0.045f, 2.1f), 0.22f, Hex("#6b5e45"), TextAnchor.MiddleCenter, FontStyle.Italic, -6);
+            Text3D(t, "el juego de propiedades de norte a sur", new Vector3(0.1f, 0.045f, 2.1f), 0.22f, Paleta.TierraTexto, TextAnchor.MiddleCenter, FontStyle.Italic, -6);
 
-            deckFortuna = BuildDeck(t, new Vector3(-2.35f, 0, 0.55f), -8, Hex("#d52b1e"), Hex("#a81f15"), "?", "Fortuna");
-            deckCosas = BuildDeck(t, new Vector3(2.35f, 0, 0.55f), 8, Hex("#163f80"), Hex("#0b2a5b"), "CL", "Cosas de Chile");
+            deckFortuna = BuildDeck(t, new Vector3(-2.35f, 0, 0.55f), -8, Paleta.Rojo, Paleta.RojoOscuro, "?", "Fortuna");
+            deckCosas = BuildDeck(t, new Vector3(2.35f, 0, 0.55f), 8, Paleta.Azul, Paleta.AzulOscuro, "CL", "Cosas de Chile");
 
             // estrella decorativa de la bandera
             var flag = new GameObject("bandera").transform;
             flag.SetParent(t, false);
             flag.localPosition = new Vector3(0, 0.041f, -3.1f);
-            Box(flag, new Vector3(0, 0, 0.18f), new Vector3(1.8f, 0.004f, 0.36f), Mat("#f7f7f7"));
-            Box(flag, new Vector3(0, 0, -0.18f), new Vector3(1.8f, 0.004f, 0.36f), Mat("#d52b1e"));
-            Box(flag, new Vector3(-0.63f, 0.002f, 0.18f), new Vector3(0.54f, 0.004f, 0.36f), Mat("#1e40a8"));
+            Box(flag, new Vector3(0, 0, 0.18f), new Vector3(1.8f, 0.004f, 0.36f), Mat(Paleta.BlancoBandera));
+            Box(flag, new Vector3(0, 0, -0.18f), new Vector3(1.8f, 0.004f, 0.36f), Mat(Paleta.Rojo));
+            Box(flag, new Vector3(-0.63f, 0.002f, 0.18f), new Vector3(0.54f, 0.004f, 0.36f), Mat(Paleta.AzulBandera));
             Text3D(flag, "*", new Vector3(-0.63f, 0.006f, 0.14f), 0.5f, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
         }
 
@@ -159,7 +160,7 @@ namespace FundoChile.View
             var rnd = new System.Random(label.GetHashCode());
             for (int k = 0; k < 9; k++)
             {
-                var c = Box(d, new Vector3(0, 0.05f + k * 0.032f, 0), new Vector3(1.6f, 0.028f, 1.1f), k % 2 == 0 ? Mat("#fbf7ec") : Mat(edge));
+                var c = Box(d, new Vector3(0, 0.05f + k * 0.032f, 0), new Vector3(1.6f, 0.028f, 1.1f), k % 2 == 0 ? Mat(Paleta.CartaMazo) : Mat(edge));
                 c.transform.localRotation = Quaternion.Euler(0, (float)(rnd.NextDouble() * 6 - 3), 0);
             }
             float h = 0.05f + 9 * 0.032f;
@@ -184,10 +185,10 @@ namespace FundoChile.View
             tile.localPosition = new Vector3(c.x, 0, c.z);
             tiles[i] = tile;
 
-            Color baseColor = Hex("#f7f1de");
+            Color baseColor = Paleta.Casilla;
             if (sq.Type == "property") baseColor = Color.Lerp(baseColor, Hex(GROUPS[sq.Group].Color), 0.16f);
-            if (sq.Type == "card") baseColor = sq.Deck == "fortuna" ? Hex("#fbe4df") : Hex("#e1e8f6");
-            if (sq.Type == "port") baseColor = Hex("#dfeaf2");
+            if (sq.Type == "card") baseColor = sq.Deck == "fortuna" ? Paleta.CasillaFortuna : Paleta.CasillaCosas;
+            if (sq.Type == "port") baseColor = Paleta.CasillaPuerto;
             var body = Box(tile, new Vector3(0, 0.03f, 0), new Vector3(w - 0.04f, 0.06f, d - 0.04f), Mat(baseColor), true);
             body.name = "casilla";
             var click = body.AddComponent<SquareClick>();
@@ -218,11 +219,11 @@ namespace FundoChile.View
                 int max = side == "left" || side == "right" ? 13 : 9;
                 string icon = TileIcons.For(sq);
                 float nameZ = icon != null ? 0.25f : 0.06f;
-                Text3D(tile, Wrap(name, max), textCenter + Vector3.up * 0.065f + new Vector3(0, 0, nameZ), txt, Hex("#1d2433"), TextAnchor.MiddleCenter, FontStyle.Bold);
+                Text3D(tile, Wrap(name, max), textCenter + Vector3.up * 0.065f + new Vector3(0, 0, nameZ), txt, Paleta.Tinta, TextAnchor.MiddleCenter, FontStyle.Bold);
                 string sub = sq.Price > 0 ? Fmt(sq.Price) : sq.Type == "tax" ? "Paga " + Fmt(sq.Amount) : null;
                 // ícono plano del tipo de casilla, como una calcomanía impresa en el tablero
                 if (icon != null) TileIcons.Place(tile, icon, textCenter + new Vector3(0, 0.0625f, -0.06f), 0.52f);
-                if (sub != null) priceTexts[i] = Text3D(tile, sub, textCenter + new Vector3(0, 0.065f, icon != null ? -0.39f : -0.34f), 0.12f, Hex("#3b4252"));
+                if (sub != null) priceTexts[i] = Text3D(tile, sub, textCenter + new Vector3(0, 0.065f, icon != null ? -0.39f : -0.34f), 0.12f, Paleta.TextoPrecio);
             }
 
             // bandera del dueño (se muestra cuando alguien la compra)
@@ -231,13 +232,13 @@ namespace FundoChile.View
                 var f = new GameObject("bandera").transform;
                 f.SetParent(tile, false);
                 f.localPosition = -inner * (depth / 2 - 0.12f) + Perp(inner) * (along / 2 - 0.12f) + Vector3.up * TOP;
-                Cyl(f, new Vector3(0, 0.17f, 0), new Vector3(0.02f, 0.17f, 0.02f), Mat("#d8d8d8", 0.8f));
-                var cloth = Box(f, new Vector3(0.09f, 0.29f, 0), new Vector3(0.16f, 0.1f, 0.01f), Mat("#ffffff"));
+                Cyl(f, new Vector3(0, 0.17f, 0), new Vector3(0.02f, 0.17f, 0.02f), Mat(Paleta.Asta, 0.8f));
+                var cloth = Box(f, new Vector3(0.09f, 0.29f, 0), new Vector3(0.16f, 0.1f, 0.01f), Mat(Paleta.Blanco));
                 cloth.name = "tela";
                 flags[i] = f.gameObject;
                 f.gameObject.SetActive(false);
 
-                var mm = Text3D(tile, "HIPOTECADA", Vector3.up * 0.1f, 0.13f, Hex("#c0231a"), TextAnchor.MiddleCenter, FontStyle.Bold, side == "left" || side == "right" ? -12 : -12);
+                var mm = Text3D(tile, "HIPOTECADA", Vector3.up * 0.1f, 0.13f, Paleta.SelloHipoteca, TextAnchor.MiddleCenter, FontStyle.Bold, side == "left" || side == "right" ? -12 : -12);
                 mortgageMarks[i] = mm.gameObject;
                 mm.gameObject.SetActive(false);
             }
@@ -247,48 +248,48 @@ namespace FundoChile.View
 
         void BuildCorner(Transform tile, int i)
         {
-            var dark = Hex("#1d2433");
+            var dark = Paleta.Tinta;
             switch (i)
             {
                 case 0:
-                    Title3D(tile, "SALIDA", new Vector3(0, 0.065f, 0.25f), 0.3f, Hex("#d52b1e"), 45);
+                    Title3D(tile, "SALIDA", new Vector3(0, 0.065f, 0.25f), 0.3f, Paleta.Rojo, 45);
                     Text3D(tile, "cobra $200.000", new Vector3(0.05f, 0.065f, -0.05f), 0.12f, dark, TextAnchor.MiddleCenter, FontStyle.Normal, 45);
-                    var arrow = MeshObj("flecha", tile, Pyramid, Mat("#d52b1e", 0.4f), new Vector3(-0.35f, 0.06f, -0.45f), new Vector3(0.35f, 0.08f, 0.35f));
+                    var arrow = MeshObj("flecha", tile, Pyramid, Mat(Paleta.Rojo, 0.4f), new Vector3(-0.35f, 0.06f, -0.45f), new Vector3(0.35f, 0.08f, 0.35f));
                     arrow.transform.localRotation = Quaternion.Euler(0, 0, 0);
-                    Box(tile, new Vector3(0.1f, 0.08f, -0.45f), new Vector3(0.6f, 0.04f, 0.14f), Mat("#d52b1e", 0.4f));
+                    Box(tile, new Vector3(0.1f, 0.08f, -0.45f), new Vector3(0.6f, 0.04f, 0.14f), Mat(Paleta.Rojo, 0.4f));
                     break;
                 case 10:
                     // celda del calabozo en la esquina interior
                     var cell = new GameObject("celda").transform;
                     cell.SetParent(tile, false);
                     cell.localPosition = new Vector3(0.22f, TOP, 0.22f);
-                    Box(cell, new Vector3(0, 0.005f, 0), new Vector3(1.0f, 0.01f, 1.0f), Mat("#f0a35e"));
+                    Box(cell, new Vector3(0, 0.005f, 0), new Vector3(1.0f, 0.01f, 1.0f), Mat(Paleta.CeldaCalabozo));
                     jailBars = new GameObject("barrotes");
                     jailBars.transform.SetParent(cell, false);
                     for (int k = 0; k < 6; k++)
                     {
                         float x = -0.45f + k * 0.18f;
-                        Cyl(jailBars.transform, new Vector3(x, 0.22f, -0.48f), new Vector3(0.025f, 0.22f, 0.025f), Mat("#3a3f47", 0.7f));
-                        Cyl(jailBars.transform, new Vector3(0.48f, 0.22f, x), new Vector3(0.025f, 0.22f, 0.025f), Mat("#3a3f47", 0.7f));
+                        Cyl(jailBars.transform, new Vector3(x, 0.22f, -0.48f), new Vector3(0.025f, 0.22f, 0.025f), Mat(Paleta.Barrotes, 0.7f));
+                        Cyl(jailBars.transform, new Vector3(0.48f, 0.22f, x), new Vector3(0.025f, 0.22f, 0.025f), Mat(Paleta.Barrotes, 0.7f));
                     }
                     Title3D(tile, "CALABOZO", new Vector3(0.22f, 0.075f, 0.22f), 0.15f, dark, 45);
                     Text3D(tile, "solo de visita", new Vector3(-0.5f, 0.065f, -0.2f), 0.1f, dark, TextAnchor.MiddleCenter, FontStyle.Italic, 90);
                     break;
                 case 20:
-                    Title3D(tile, "FERIADO\nLARGO", new Vector3(0, 0.065f, -0.2f), 0.2f, Hex("#1f6f50"), -45);
+                    Title3D(tile, "FERIADO\nLARGO", new Vector3(0, 0.065f, -0.2f), 0.2f, Paleta.Feriado, -45);
                     // quitasol
-                    Cyl(tile, new Vector3(0.3f, 0.28f, 0.32f), new Vector3(0.03f, 0.22f, 0.03f), Mat("#f5f5f5"));
-                    ConeObj(tile, new Vector3(0.3f, 0.45f, 0.32f), new Vector3(0.62f, 0.18f, 0.62f), Mat("#e8a317", 0.3f));
-                    Box(tile, new Vector3(-0.25f, 0.08f, 0.35f), new Vector3(0.45f, 0.03f, 0.22f), Mat("#2aa1b8"));
+                    Cyl(tile, new Vector3(0.3f, 0.28f, 0.32f), new Vector3(0.03f, 0.22f, 0.03f), Mat(Paleta.QuitasolPalo));
+                    ConeObj(tile, new Vector3(0.3f, 0.45f, 0.32f), new Vector3(0.62f, 0.18f, 0.62f), Mat(Paleta.Oro, 0.3f));
+                    Box(tile, new Vector3(-0.25f, 0.08f, 0.35f), new Vector3(0.45f, 0.03f, 0.22f), Mat(Paleta.Toalla));
                     break;
                 case 30:
-                    Title3D(tile, "CONTROL DE\nCARABINEROS", new Vector3(0, 0.065f, 0.15f), 0.15f, Hex("#14532d"), 45);
+                    Title3D(tile, "CONTROL DE\nCARABINEROS", new Vector3(0, 0.065f, 0.15f), 0.15f, Paleta.Carabineros, 45);
                     Text3D(tile, "vas al calabozo", new Vector3(0.05f, 0.065f, -0.2f), 0.11f, dark, TextAnchor.MiddleCenter, FontStyle.Italic, 45);
                     // conos de tránsito
                     foreach (var p in new[] { new Vector3(-0.45f, 0.06f, -0.45f), new Vector3(0.45f, 0.06f, 0.45f) })
                     {
-                        ConeObj(tile, p, new Vector3(0.16f, 0.26f, 0.16f), Mat("#f97316", 0.4f));
-                        Box(tile, p + Vector3.up * 0.01f, new Vector3(0.2f, 0.02f, 0.2f), Mat("#1f2937"));
+                        ConeObj(tile, p, new Vector3(0.16f, 0.26f, 0.16f), Mat(Paleta.Cono, 0.4f));
+                        Box(tile, p + Vector3.up * 0.01f, new Vector3(0.2f, 0.02f, 0.2f), Mat(Paleta.ConoBase));
                     }
                     break;
             }
@@ -364,10 +365,10 @@ namespace FundoChile.View
             root.localRotation = Quaternion.LookRotation(inner);
             if (houses == 5)
             {
-                Box(root, new Vector3(0, 0.22f, 0), new Vector3(0.36f, 0.4f, 0.24f), Mat("#c0392b", 0.4f));
-                Box(root, new Vector3(0, 0.44f, 0), new Vector3(0.4f, 0.05f, 0.28f), Mat("#7a1a14"));
+                Box(root, new Vector3(0, 0.22f, 0), new Vector3(0.36f, 0.4f, 0.24f), Mat(Paleta.Edificio, 0.4f));
+                Box(root, new Vector3(0, 0.44f, 0), new Vector3(0.4f, 0.05f, 0.28f), Mat(Paleta.RojoProfundo));
                 for (int y = 0; y < 3; y++)
-                    Box(root, new Vector3(0, 0.1f + y * 0.11f, -0.121f), new Vector3(0.28f, 0.04f, 0.005f), Mat(Hex("#ffe9a8"), 0.2f, new Color(0.4f, 0.3f, 0.1f)));
+                    Box(root, new Vector3(0, 0.1f + y * 0.11f, -0.121f), new Vector3(0.28f, 0.04f, 0.005f), Mat(Paleta.VentanaEdificio, 0.2f, new Color(0.4f, 0.3f, 0.1f)));
             }
             else
             {
@@ -377,8 +378,8 @@ namespace FundoChile.View
                     var hs = new GameObject("casa").transform;
                     hs.SetParent(root, false);
                     hs.localPosition = new Vector3(off, 0, 0);
-                    Box(hs, new Vector3(0, 0.07f, 0), new Vector3(0.15f, 0.14f, 0.15f), Mat("#2f9e57", 0.3f));
-                    RoofObj(hs, new Vector3(0, 0.14f, 0), new Vector3(0.18f, 0.1f, 0.18f), Mat("#b3261e", 0.3f));
+                    Box(hs, new Vector3(0, 0.07f, 0), new Vector3(0.15f, 0.14f, 0.15f), Mat(Paleta.VerdeCasas, 0.3f));
+                    RoofObj(hs, new Vector3(0, 0.14f, 0), new Vector3(0.18f, 0.1f, 0.18f), Mat(Paleta.TechoCasa, 0.3f));
                 }
             }
             root.gameObject.AddComponent<PopIn>();

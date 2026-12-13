@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using FundoChile.Core;
+using FundoChile.UI;
 using UnityEngine;
 
 namespace FundoChile.View
@@ -32,13 +33,13 @@ namespace FundoChile.View
         {
             switch (icon)
             {
-                case "ancla": return Kit.Hex("#1e4f86");
-                case "ampolleta": return Kit.Hex("#d38b00");
-                case "gota": return Kit.Hex("#2a86d1");
-                case "pregunta": return Kit.Hex("#d52b1e");
-                case "estrella": return Kit.Hex("#163f80");
-                case "auto": return Kit.Hex("#5b4a8a");
-                default: return Kit.Hex("#8a5a12");
+                case "ancla": return Paleta.IconoAncla;
+                case "ampolleta": return Paleta.IconoAmpolleta;
+                case "gota": return Paleta.IconoGota;
+                case "pregunta": return Paleta.Rojo;
+                case "estrella": return Paleta.Azul;
+                case "auto": return Paleta.IconoAuto;
+                default: return Paleta.IconoOtro;
             }
         }
 

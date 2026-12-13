@@ -91,7 +91,7 @@ namespace FundoChile.UI
             HStack(bar, 16, 12, TextAnchor.MiddleLeft);
             bar.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(26, 26, 10, 10);
 
-            var brand = Title(bar.transform, "<color=#ffffff>FUNDO</color> <color=#ff6b5e>CHILE</color>", 32, Color.white, TextAnchor.MiddleLeft, heavy: true);
+            var brand = Title(bar.transform, "<color=" + Paleta.Html(Paleta.Blanco) + ">FUNDO</color> <color=" + Paleta.Html(Paleta.RojoClaro) + ">CHILE</color>", 32, Color.white, TextAnchor.MiddleLeft, heavy: true);
             Size(brand, 46, 46, 230, 230);
             var pill = Panel(bar.transform, new Color(1, 1, 1, 0.12f), "sala", RoundSmall);
             Size(pill, 40, 40, 150, 150);
@@ -185,7 +185,7 @@ namespace FundoChile.UI
             roomText.text = app.IsPractice ? "Práctica" : "Sala " + s.code;
             moneyDot.color = Hex(me.color);
             moneyText.text = Fmt(me.money);
-            moneyText.color = me.money < 0 ? Hex("#ff8a80") : Color.white;
+            moneyText.color = me.money < 0 ? Paleta.Deuda : Color.white;
 
             BuildTurnBox(s, me);
             BuildTradeBox(s, me);
@@ -211,7 +211,7 @@ namespace FundoChile.UI
             autoBar = null;
             var cur = s.Current;
             bool myTurn = cur != null && cur.id == me.id && s.status == "playing";
-            turnBox.GetComponent<Image>().color = myTurn ? Hex("#fff6d8") : Alpha(Cream, 0.96f);
+            turnBox.GetComponent<Image>().color = myTurn ? Paleta.TurnoFondo : Alpha(Cream, 0.96f);
 
             if (s.status == "ended")
             {
@@ -233,7 +233,7 @@ namespace FundoChile.UI
             Size(ht, 34, 34, -1, -1, 1);
 
             if (me.money < 0)
-                Note(turnBox, $"Debes {Fmt(-me.money)}. Hipoteca o vende casas (toca tus tarjetas o las casillas), o ríndete.", Hex("#fde8e6"), RedDark);
+                Note(turnBox, $"Debes {Fmt(-me.money)}. Hipoteca o vende casas (toca tus tarjetas o las casillas), o ríndete.", Paleta.AvisoFondo, RedDark);
 
             if (s.auction != null) Note(turnBox, "El juego sigue cuando termine la subasta.", Paper, Muted);
 
@@ -245,7 +245,7 @@ namespace FundoChile.UI
                 bool forced = Engine.MustTradeNow(s, me);
                 if (forced)
                 {
-                    Note(turnBox, "<b>Ronda de negocios.</b> El banco no tiene más propiedades y no tienes ninguna zona completa: propón un intercambio antes de tirar.", Hex("#e8f0ff"), Blue);
+                    Note(turnBox, "<b>Ronda de negocios.</b> El banco no tiene más propiedades y no tienes ninguna zona completa: propón un intercambio antes de tirar.", Paleta.InfoFondo, Blue);
                     var b = Button(turnBox, "Proponer intercambio", () => OpenTrade(), Style.Blue, 20);
                     Size(b, 48, 48);
                 }
@@ -271,7 +271,7 @@ namespace FundoChile.UI
             // barra del fin automático
             var autoRow = Rect("auto", turnBox);
             VStack(autoRow, 4, 0);
-            var barBg = Panel(autoRow, Hex("#ece3cc"), "barra", RoundSmall);
+            var barBg = Panel(autoRow, Paleta.BarraFondo, "barra", RoundSmall);
             Size(barBg, 10, 10);
             autoBar = Panel(barBg.transform, Gold, "relleno", RoundSmall);
             autoBar.rectTransform.anchorMin = Vector2.zero;
@@ -298,8 +298,8 @@ namespace FundoChile.UI
             var from = s.Get(t.from);
             var to = s.Get(t.to);
             Title(tradeBox, $"{from?.name} le ofrece a {to?.name}", 22, Ink).gameObject.AddComponent<LayoutElement>().preferredHeight = 30;
-            Label(tradeBox, "<color=#6b7280>Entrega:</color> " + OfferText(t.give), 18).gameObject.AddComponent<LayoutElement>().minHeight = 26;
-            Label(tradeBox, "<color=#6b7280>Pide:</color> " + OfferText(t.get), 18).gameObject.AddComponent<LayoutElement>().minHeight = 26;
+            Label(tradeBox, "<color=" + Paleta.Html(Paleta.Apagado) + ">Entrega:</color> " + OfferText(t.give), 18).gameObject.AddComponent<LayoutElement>().minHeight = 26;
+            Label(tradeBox, "<color=" + Paleta.Html(Paleta.Apagado) + ">Pide:</color> " + OfferText(t.get), 18).gameObject.AddComponent<LayoutElement>().minHeight = 26;
             if (me.id == t.to)
             {
                 var row = Row(tradeBox, 10, 46);
@@ -327,7 +327,7 @@ namespace FundoChile.UI
             {
                 var p = s.players[k];
                 bool current = k == s.turn && s.status == "playing";
-                var row = Panel(playersBox, current ? Hex("#fff1c4") : new Color(0, 0, 0, 0), "jugador", RoundSmall);
+                var row = Panel(playersBox, current ? Paleta.Seleccion : new Color(0, 0, 0, 0), "jugador", RoundSmall);
                 HStack(row, 10, 6);
                 Size(row, 50, 50);
                 var dot = Dot(row.transform, Hex(p.color), 30);
@@ -336,8 +336,8 @@ namespace FundoChile.UI
                 VStack(info, 0, 0);
                 Size(info, 46, 46, 150, 150, 1);
                 // primera línea: nombre y quién es; segunda: plata, ficha y estado (calabozo, tarjeta)
-                string who = (p.id == me.id ? " <color=#163f80>(tú)</color>" : "") + (Net.Bots.IsBot(p.id) ? " <color=#6b7280>(máquina)</color>" : "");
-                string status = (p.inJail ? "  ·  <color=#a81f15>calabozo</color>" : "") + (p.jailCards.Count > 0 ? "  ·  <color=#b7791f>tarjeta</color>" : "");
+                string who = (p.id == me.id ? " <color=" + Paleta.Html(Paleta.Azul) + ">(tú)</color>" : "") + (Net.Bots.IsBot(p.id) ? " <color=" + Paleta.Html(Paleta.Apagado) + ">(máquina)</color>" : "");
+                string status = (p.inJail ? "  ·  <color=" + Paleta.Html(Paleta.RojoOscuro) + ">calabozo</color>" : "") + (p.jailCards.Count > 0 ? "  ·  <color=" + Paleta.Html(Paleta.OroTostado) + ">tarjeta</color>" : "");
                 string shown = p.name.Length > 14 ? p.name.Substring(0, 13).TrimEnd() + "…" : p.name;
                 var nameLbl = Label(info, $"<b>{shown}</b>{who}", 19);
                 OneLine(nameLbl, 24, 19);
@@ -408,7 +408,7 @@ namespace FundoChile.UI
             Clear(logContent);
             foreach (var l in s.log.Skip(System.Math.Max(0, s.log.Count - 60)))
             {
-                string text = l.k == "chat" ? $"<b><color={l.color ?? "#1d2433"}>{l.by}:</color></b> {Plain(l.m)}" : Plain(l.m);
+                string text = l.k == "chat" ? $"<b><color={l.color ?? Paleta.Html(Paleta.Tinta)}>{l.by}:</color></b> {Plain(l.m)}" : Plain(l.m);
                 var t = Label(logContent, text, 17, l.k == "turn" ? Blue : Ink, TextAnchor.MiddleLeft, l.k == "turn" ? FontStyle.Bold : FontStyle.Normal);
                 t.richText = true;
             }
@@ -421,7 +421,7 @@ namespace FundoChile.UI
             Clear(winnerRoot);
             if (s.status != "ended") return;
             var w = s.Get(s.winner);
-            var bg = Panel(winnerRoot, Hex("#fff3c9"), "fondo", null, true);
+            var bg = Panel(winnerRoot, Paleta.GanadorFondo, "fondo", null, true);
             Stretch(bg.rectTransform);
             var t = Label(winnerRoot, $"<b>{(w != null ? w.name : "¿?")}</b>\nganó la partida y se queda con el fundo", 38, Ink, TextAnchor.MiddleCenter);
             Stretch(t.rectTransform, 20, 20, 20, 20);
@@ -565,7 +565,7 @@ namespace FundoChile.UI
             var bg = Panel(auctionRoot, Alpha(Cream, 0.98f), "fondo", null, true);
             Stretch(bg.rectTransform);
             VStack(bg, 10, 0);
-            var head = Panel(bg.transform, Hex("#a81f15"), "titulo", RoundSmall);
+            var head = Panel(bg.transform, Paleta.RojoOscuro, "titulo", RoundSmall);
             Size(head, 50, 50);
             var ht = Title(head.transform, (seller != null ? $"Remate de hipoteca de {seller.name}" : "Subasta por quiebra") + (au.queue.Count > 0 ? $"   ·   quedan {au.queue.Count} más" : ""), 24, Color.white, TextAnchor.MiddleLeft);
             Stretch(ht.rectTransform, 18, 0, 18, 0);
@@ -583,7 +583,7 @@ namespace FundoChile.UI
             auctionBid.gameObject.AddComponent<LayoutElement>().preferredHeight = 48;
             auctionLeader = Label(info, bidder != null ? $"Va ganando <b><color={bidder.color}>{bidder.name}</color></b>{(bidder.id == me.id ? " (tú)" : "")}" : "", 19);
             auctionLeader.gameObject.AddComponent<LayoutElement>().preferredHeight = 24;
-            var barBg = Panel(info, Hex("#ece3cc"), "barra", RoundSmall);
+            var barBg = Panel(info, Paleta.BarraFondo, "barra", RoundSmall);
             Size(barBg, 10, 10);
             auctionBar = Panel(barBg.transform, Red, "relleno", RoundSmall);
             auctionBar.rectTransform.anchorMin = Vector2.zero;
@@ -733,14 +733,14 @@ namespace FundoChile.UI
             var cardRt = Rect("tarjeta", revealRoot);
             cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 0.5f);
             cardRt.sizeDelta = new Vector2(560, 340);
-            Color accent = deck == "fortuna" ? Red : deck == "cosas" ? Blue : Hex("#2f7d3a");
+            Color accent = deck == "fortuna" ? Red : deck == "cosas" ? Blue : Paleta.VerdeArriendo;
 
             var back = Panel(cardRt, accent, "dorso", null, true);
             Stretch(back.rectTransform);
             var bt = Title(back.transform, deck == "fortuna" ? "?" : deck == "cosas" ? "CL" : "$", 160, Color.white, TextAnchor.MiddleCenter, heavy: true);
             Stretch(bt.rectTransform);
 
-            var front = Panel(cardRt, Hex("#fffdf5"), "frente", null, true);
+            var front = Panel(cardRt, Paleta.Crema, "frente", null, true);
             Stretch(front.rectTransform);
             var band = Panel(front.transform, accent, "franja", null);
             band.rectTransform.anchorMin = new Vector2(0, 1);
@@ -787,7 +787,7 @@ namespace FundoChile.UI
             var close = shade.gameObject.AddComponent<Button>();
             close.transition = Selectable.Transition.None;
             close.onClick.AddListener(CloseModal);
-            var win = Panel(modalRoot, Hex("#fffdf6"), "ventana", null, true);
+            var win = Panel(modalRoot, Paleta.Crema, "ventana", null, true);
             Place(win.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(width, height));
             VStack(win, 12, 24);
             var head = Row(win.transform, 10, 40);
