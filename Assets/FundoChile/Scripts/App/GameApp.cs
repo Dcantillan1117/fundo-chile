@@ -62,7 +62,7 @@ namespace FundoChile.App
             cam.nearClipPlane = 0.3f;
             cam.farClipPlane = 600;
             if (camGo.GetComponent<AudioListener>() == null) camGo.AddComponent<AudioListener>();
-            Cam = camGo.GetComponent<CameraRig>() ?? camGo.AddComponent<CameraRig>();
+            Cam = camGo.TryGetComponent(out CameraRig rig) ? rig : camGo.AddComponent<CameraRig>();
             foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) Destroy(l.gameObject);
 
             new GameObject("Mundo").AddComponent<WorldBuilder>().Build();

@@ -181,7 +181,7 @@ namespace FundoChile.UI
 
         public static LayoutElement Size(Component c, float minH = -1, float prefH = -1, float minW = -1, float prefW = -1, float flexW = -1, float flexH = -1)
         {
-            var le = c.GetComponent<LayoutElement>() ?? c.gameObject.AddComponent<LayoutElement>();
+            var le = c.TryGetComponent(out LayoutElement found) ? found : c.gameObject.AddComponent<LayoutElement>();
             if (minH >= 0) le.minHeight = minH;
             if (prefH >= 0) le.preferredHeight = prefH;
             if (minW >= 0) le.minWidth = minW;

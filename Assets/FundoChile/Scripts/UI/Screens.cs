@@ -42,7 +42,8 @@ namespace FundoChile.UI
 
             BuildToast();
             Show();
-            Intro.Show(); // "A Osito & Seon Production", encima de todo hasta que termina
+            // "A Osito & Seon Production", encima de todo; al terminar la cámara baja desde el cielo y entra el menú
+            Intro.Show(app.Cam, homeRoot);
         }
 
         // Elige la pantalla según el estado de la sala.

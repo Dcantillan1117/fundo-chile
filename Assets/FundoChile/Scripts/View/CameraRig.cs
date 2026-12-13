@@ -53,6 +53,16 @@ namespace FundoChile.View
             yaw = DefaultYaw; pitch = DefaultPitch; distance = DefaultDistance;
         }
 
+        // Entrada tras la presentación: la cámara parte arriba mirando el horizonte (cielo y cordillera)
+        // y baja inclinándose hasta la vista del menú. HoldIntro la deja quieta arriba mientras
+        // se ve la presentación; PlayIntro arranca la bajada.
+        const float IntroPitch = 6, IntroDist = 34, IntroLift = 15, IntroYaw = -40;
+        float introT = -1, introDur = 1;
+        bool introHold;
+
+        public void HoldIntro() { introHold = true; introT = -1; }
+        public void PlayIntro(float seconds) { introHold = false; introDur = Mathf.Max(0.1f, seconds); introT = 0; }
+
         public void TopView()
         {
             yaw = 0; pitch = 88; distance = 16.5f;
@@ -93,8 +103,28 @@ namespace FundoChile.View
             curPitch = Mathf.Lerp(curPitch, wantPitch, following || Mathf.Abs(curPitch - pitch) > 0.5f ? kf : k);
             curDist = Mathf.Lerp(curDist, wantDist, following || Mathf.Abs(curDist - distance) > 0.3f ? kf : k);
             curTarget = Vector3.Lerp(curTarget, wantTarget, kf);
-            var rot = Quaternion.Euler(curPitch, curYaw, 0);
-            transform.position = curTarget + rot * new Vector3(0, 0, -curDist);
+
+            // pose final de este cuadro (la entrada la mezcla con la pose de arriba)
+            float pYaw = curYaw, pPitch = curPitch, pDist = curDist;
+            Vector3 pTarget = curTarget;
+            if (introHold || introT >= 0)
+            {
+                float e = 0;
+                if (!introHold)
+                {
+                    introT += Time.unscaledDeltaTime;
+                    float x = Mathf.Clamp01(introT / introDur);
+                    e = x * x * x * (x * (x * 6 - 15) + 10); // arranca y frena suave
+                    if (x >= 1) introT = -1;
+                }
+                pYaw = Mathf.LerpAngle(curYaw + IntroYaw, curYaw, e);
+                pPitch = Mathf.Lerp(IntroPitch, curPitch, e);
+                pDist = Mathf.Lerp(IntroDist, curDist, e);
+                pTarget = curTarget + Vector3.up * Mathf.Lerp(IntroLift, 0, e);
+            }
+
+            var rot = Quaternion.Euler(pPitch, pYaw, 0);
+            transform.position = pTarget + rot * new Vector3(0, 0, -pDist);
             transform.rotation = rot;
             if (cam)
             {
@@ -109,11 +139,11 @@ namespace FundoChile.View
             if (back)
             {
                 // sigue el giro de la cámara principal y baja la mirada al horizonte
-                float look = Mathf.Lerp(3, 26, Mathf.InverseLerp(20, 89, curPitch));
-                float d = 30 + curDist * 0.6f;
-                var by = Quaternion.Euler(0, curYaw, 0);
-                back.transform.position = curTarget + by * new Vector3(0, 6.5f, -d);
-                back.transform.rotation = Quaternion.Euler(look, curYaw, 0);
+                float look = Mathf.Lerp(3, 26, Mathf.InverseLerp(20, 89, pPitch));
+                float d = 30 + pDist * 0.6f;
+                var by = Quaternion.Euler(0, pYaw, 0);
+                back.transform.position = pTarget + by * new Vector3(0, 6.5f, -d);
+                back.transform.rotation = Quaternion.Euler(look, pYaw, 0);
                 back.ResetProjectionMatrix();
                 var bm = back.projectionMatrix;
                 bm.m02 = idleOrbit ? 0 : screenShift;
