@@ -134,6 +134,31 @@ namespace FundoChile.View
             }
         }
 
+        static Mesh star;
+
+        // Estrella plana de cinco puntas, acostada en el plano XZ con una punta hacia +Z.
+        // Radio exterior 0.5 (diámetro 1). El radio interior es el de una estrella regular,
+        // como la de la bandera: 0.5 · sin(18°) / sin(126°).
+        public static Mesh Star
+        {
+            get
+            {
+                if (star) return star;
+                float outer = 0.5f, inner = outer * Mathf.Sin(18 * Mathf.Deg2Rad) / Mathf.Sin(126 * Mathf.Deg2Rad);
+                var v = new List<Vector3> { Vector3.zero };
+                for (int i = 0; i < 10; i++)
+                {
+                    // de la punta de arriba hacia la derecha: sentido horario visto desde arriba
+                    float a = (90 - i * 36) * Mathf.Deg2Rad, r = i % 2 == 0 ? outer : inner;
+                    v.Add(new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r));
+                }
+                var t = new List<int>();
+                for (int i = 0; i < 10; i++) { t.Add(0); t.Add(1 + i); t.Add(1 + (i + 1) % 10); }
+                star = Build("Estrella", v, t);
+                return star;
+            }
+        }
+
         public static Mesh Build(string name, List<Vector3> v, List<int> t, List<Color> colors = null)
         {
             var m = new Mesh { name = name };

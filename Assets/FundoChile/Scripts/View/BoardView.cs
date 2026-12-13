@@ -141,14 +141,28 @@ namespace FundoChile.View
             deckFortuna = BuildDeck(t, new Vector3(-2.35f, 0, 0.55f), -8, Paleta.Rojo, Paleta.RojoOscuro, "?", "Fortuna");
             deckCosas = BuildDeck(t, new Vector3(2.35f, 0, 0.55f), 8, Paleta.Azul, Paleta.AzulOscuro, "CL", "Cosas de Chile");
 
-            // estrella decorativa de la bandera
+            BuildFlag(t, new Vector3(0, 0.042f, -3.6f), 1.35f);
+        }
+
+        // Bandera de Chile impresa sobre el paño, con las proporciones oficiales: largo y alto 3:2,
+        // franja blanca y roja de igual alto, cuadro azul tan alto como la franja blanca (un tercio
+        // del largo) y estrella blanca de cinco puntas al centro del cuadro, con diámetro igual a la
+        // mitad del lado del cuadro.
+        void BuildFlag(Transform t, Vector3 pos, float length)
+        {
+            float h = length * 2f / 3f, band = h / 2f, side = band;
             var flag = new GameObject("bandera").transform;
             flag.SetParent(t, false);
-            flag.localPosition = new Vector3(0, 0.041f, -3.1f);
-            Box(flag, new Vector3(0, 0, 0.18f), new Vector3(1.8f, 0.004f, 0.36f), Mat(Paleta.BlancoBandera));
-            Box(flag, new Vector3(0, 0, -0.18f), new Vector3(1.8f, 0.004f, 0.36f), Mat(Paleta.Rojo));
-            Box(flag, new Vector3(-0.63f, 0.002f, 0.18f), new Vector3(0.54f, 0.004f, 0.36f), Mat(Paleta.AzulBandera));
-            Text3D(flag, "*", new Vector3(-0.63f, 0.006f, 0.14f), 0.5f, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            flag.localPosition = pos;
+            float x0 = -length / 2f, rim = 0.018f;
+            // borde fino para que la franja blanca no se pierda contra el paño crema
+            Box(flag, new Vector3(0, 0, 0), new Vector3(length + rim * 2, 0.004f, h + rim * 2), Mat(Paleta.MarcoTablero));
+            Box(flag, new Vector3(0, 0.002f, band / 2f), new Vector3(length, 0.004f, band), Mat(Paleta.BlancoBandera));
+            Box(flag, new Vector3(0, 0.002f, -band / 2f), new Vector3(length, 0.004f, band), Mat(Paleta.Rojo));
+            var canton = new Vector3(x0 + side / 2f, 0, band / 2f);
+            Box(flag, canton + new Vector3(0, 0.004f, 0), new Vector3(side, 0.004f, side), Mat(Paleta.AzulBandera));
+            var starObj = MeshObj("estrella", flag, Star, Mat(Paleta.BlancoBandera), canton + new Vector3(0, 0.0082f, 0), Vector3.one * (side / 2f));
+            starObj.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         Transform BuildDeck(Transform t, Vector3 pos, float yaw, Color top, Color edge, string symbol, string label)
