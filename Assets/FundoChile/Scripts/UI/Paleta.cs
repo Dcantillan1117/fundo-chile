@@ -92,14 +92,8 @@ namespace FundoChile.UI
         public static readonly Color MarcoTablero = H("#24324a");
         /// <summary>Paño del centro del tablero.</summary>
         public static readonly Color Pano = H("#efe4c8");
-        /// <summary>Casilla común (las de propiedad se tiñen un poco con el color de su zona).</summary>
+        /// <summary>Todas las casillas del tablero: el color de la zona va solo en la franja y el tipo, en el ícono.</summary>
         public static readonly Color Casilla = H("#f7f1de");
-        /// <summary>Casilla de Fortuna.</summary>
-        public static readonly Color CasillaFortuna = H("#fbe4df");
-        /// <summary>Casilla de Cosas de Chile.</summary>
-        public static readonly Color CasillaCosas = H("#e1e8f6");
-        /// <summary>Casilla de puerto.</summary>
-        public static readonly Color CasillaPuerto = H("#dfeaf2");
         /// <summary>Cartas apiladas en los mazos.</summary>
         public static readonly Color CartaMazo = H("#fbf7ec");
         /// <summary>Cabecera de la tarjeta de un puerto.</summary>
@@ -138,15 +132,15 @@ namespace FundoChile.UI
         public static readonly Color DadoBorde = H("#f1efe6");
 
         // ---- Íconos de las casillas ----
-        /// <summary>Ancla de los puertos.</summary>
+        /// <summary>Círculo del ícono de los puertos (ancla).</summary>
         public static readonly Color IconoAncla = H("#1e4f86");
-        /// <summary>Ampolleta de la compañía de luz.</summary>
-        public static readonly Color IconoAmpolleta = H("#d38b00");
-        /// <summary>Gota del agua potable.</summary>
+        /// <summary>Ampolleta de la compañía de luz (oscurecido para que el dibujo blanco llegue a 3:1).</summary>
+        public static readonly Color IconoAmpolleta = H("#c27f00");
+        /// <summary>Círculo del ícono del agua potable (gota).</summary>
         public static readonly Color IconoGota = H("#2a86d1");
-        /// <summary>Auto de las autopistas.</summary>
+        /// <summary>Círculo del ícono de las autopistas (auto).</summary>
         public static readonly Color IconoAuto = H("#5b4a8a");
-        /// <summary>Íconos sin color propio (impuestos).</summary>
+        /// <summary>Círculo del ícono de los impuestos (monedas).</summary>
         public static readonly Color IconoOtro = H("#8a5a12");
 
         // ---- Presentación Osito & Seon ----

@@ -145,7 +145,7 @@ namespace FundoChile.UI
             Size(actionsRow, 50, 50);
 
             // registro y chat (ocupa lo que sobra)
-            var log = Panel(panel.transform, Alpha(Cream, 0.96f), "registro", null);
+            var log = PaperPanel(panel.transform, Alpha(Cream, 0.96f), "registro", null);
             Size(log, LogMinHeight, 200, -1, -1, -1, 1);
             VStack(log, 6, 10);
             logContent = Scroll(log.transform, out logScroll);
@@ -162,7 +162,7 @@ namespace FundoChile.UI
 
         RectTransform Section(Transform parent, string name)
         {
-            var img = Panel(parent, Alpha(Cream, 0.96f), name, null);
+            var img = PaperPanel(parent, Alpha(Cream, 0.96f), name, null);
             VStack(img, 8, 14);
             return img.rectTransform;
         }
@@ -421,7 +421,7 @@ namespace FundoChile.UI
             Clear(winnerRoot);
             if (s.status != "ended") return;
             var w = s.Get(s.winner);
-            var bg = Panel(winnerRoot, Paleta.GanadorFondo, "fondo", null, true);
+            var bg = PaperPanel(winnerRoot, Paleta.GanadorFondo, "fondo", null, true);
             Stretch(bg.rectTransform);
             var t = Label(winnerRoot, $"<b>{(w != null ? w.name : "¿?")}</b>\nganó la partida y se queda con el fundo", 38, Ink, TextAnchor.MiddleCenter);
             Stretch(t.rectTransform, 20, 20, 20, 20);
@@ -517,7 +517,7 @@ namespace FundoChile.UI
             if (!show) return;
             int i = s.pending.square;
             var sq = SQUARES[i];
-            var bg = Panel(buyRoot, Alpha(Cream, 0.98f), "fondo", null, true);
+            var bg = PaperPanel(buyRoot, Alpha(Cream, 0.98f), "fondo", null, true);
             Stretch(bg.rectTransform);
             HStack(bg, 20, 20, TextAnchor.MiddleLeft);
             DeedCard.Make(bg.transform, i, null, null, 1.35f);
@@ -562,7 +562,7 @@ namespace FundoChile.UI
             bool passed = au.passed.Contains(me.id);
             bool canBid = !me.bankrupt && !isSeller && !passed;
 
-            var bg = Panel(auctionRoot, Alpha(Cream, 0.98f), "fondo", null, true);
+            var bg = PaperPanel(auctionRoot, Alpha(Cream, 0.98f), "fondo", null, true);
             Stretch(bg.rectTransform);
             VStack(bg, 10, 0);
             var head = Panel(bg.transform, Paleta.RojoOscuro, "titulo", RoundSmall);
@@ -734,14 +734,32 @@ namespace FundoChile.UI
             cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 0.5f);
             cardRt.sizeDelta = new Vector2(560, 340);
             Color accent = deck == "fortuna" ? Red : deck == "cosas" ? Blue : Paleta.VerdeArriendo;
+            // el mismo ícono de las casillas de cada mazo; el arriendo no tiene mazo ni ícono
+            string icon = deck == "fortuna" ? "pregunta" : deck == "cosas" ? "estrella" : null;
 
+            // dorso: filete blanco y, al centro, el ícono del mazo en un sello blanco con el nombre debajo
             var back = Panel(cardRt, accent, "dorso", null, true);
             Stretch(back.rectTransform);
-            var bt = Title(back.transform, deck == "fortuna" ? "?" : deck == "cosas" ? "CL" : "$", 160, Color.white, TextAnchor.MiddleCenter, heavy: true);
-            Stretch(bt.rectTransform);
+            FrameLine(back.transform, Alpha(Color.white, 0.6f), 14);
+            if (icon != null)
+            {
+                var seal = Panel(back.transform, Color.white, "sello", Circle);
+                seal.type = Image.Type.Simple; // círculo entero, sin estirar las esquinas
+                Place(seal.rectTransform, new Vector2(0.5f, 0.56f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(176, 176));
+                Icon(seal.transform, icon, 164);
+                var name = Title(back.transform, title.ToUpperInvariant(), 26, Color.white, TextAnchor.MiddleCenter, heavy: true);
+                Place(name.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 30), new Vector2(480, 40));
+            }
+            else
+            {
+                var bt = Title(back.transform, "$", 160, Color.white, TextAnchor.MiddleCenter, heavy: true);
+                Stretch(bt.rectTransform);
+            }
 
-            var front = Panel(cardRt, Paleta.Crema, "frente", null, true);
+            // frente: papel con un filete del color del mazo y la franja con el ícono y el título
+            var front = PaperPanel(cardRt, Paleta.Crema, "frente", null, true);
             Stretch(front.rectTransform);
+            FrameLine(front.transform, Alpha(accent, 0.5f), 10);
             var band = Panel(front.transform, accent, "franja", null);
             band.rectTransform.anchorMin = new Vector2(0, 1);
             band.rectTransform.anchorMax = new Vector2(1, 1);
@@ -750,6 +768,13 @@ namespace FundoChile.UI
             band.rectTransform.anchoredPosition = Vector2.zero;
             var tt = Title(band.transform, title, 32, Color.white, TextAnchor.MiddleCenter);
             Stretch(tt.rectTransform);
+            if (icon != null)
+            {
+                var ring = Panel(band.transform, Color.white, "sello", Circle);
+                ring.type = Image.Type.Simple;
+                Place(ring.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(46, 46));
+                Icon(ring.transform, icon, 42);
+            }
             var body = Rect("cuerpo", front.transform);
             Stretch(body, 30, 76, 30, 20);
             VStack(body, 10, 0, true, TextAnchor.MiddleCenter);
@@ -787,7 +812,7 @@ namespace FundoChile.UI
             var close = shade.gameObject.AddComponent<Button>();
             close.transition = Selectable.Transition.None;
             close.onClick.AddListener(CloseModal);
-            var win = Panel(modalRoot, Paleta.Crema, "ventana", null, true);
+            var win = PaperPanel(modalRoot, Paleta.Crema, "ventana", null, true);
             Place(win.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(width, height));
             VStack(win, 12, 24);
             var head = Row(win.transform, 10, 40);

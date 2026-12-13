@@ -138,8 +138,8 @@ namespace FundoChile.View
             title.richText = true;
             Text3D(t, "el juego de propiedades de norte a sur", new Vector3(0.1f, 0.045f, 2.1f), 0.22f, Paleta.TierraTexto, TextAnchor.MiddleCenter, FontStyle.Italic, -6);
 
-            deckFortuna = BuildDeck(t, new Vector3(-2.35f, 0, 0.55f), -8, Paleta.Rojo, Paleta.RojoOscuro, "?", "Fortuna");
-            deckCosas = BuildDeck(t, new Vector3(2.35f, 0, 0.55f), 8, Paleta.Azul, Paleta.AzulOscuro, "CL", "Cosas de Chile");
+            deckFortuna = BuildDeck(t, new Vector3(-2.35f, 0, 0.55f), -8, Paleta.Rojo, Paleta.RojoOscuro, "pregunta", "Fortuna");
+            deckCosas = BuildDeck(t, new Vector3(2.35f, 0, 0.55f), 8, Paleta.Azul, Paleta.AzulOscuro, "estrella", "Cosas de Chile");
 
             BuildFlag(t, new Vector3(0, 0.042f, -3.6f), 1.35f);
         }
@@ -165,7 +165,8 @@ namespace FundoChile.View
             starObj.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        Transform BuildDeck(Transform t, Vector3 pos, float yaw, Color top, Color edge, string symbol, string label)
+        // El dorso de cada mazo lleva el mismo ícono de sus casillas y de la carta en pantalla, en un sello blanco.
+        Transform BuildDeck(Transform t, Vector3 pos, float yaw, Color top, Color edge, string icon, string label)
         {
             var d = new GameObject("mazo " + label).transform;
             d.SetParent(t, false);
@@ -180,7 +181,8 @@ namespace FundoChile.View
             float h = 0.05f + 9 * 0.032f;
             Box(d, new Vector3(0, h, 0), new Vector3(1.6f, 0.02f, 1.1f), Mat(top, 0.4f));
             Box(d, new Vector3(0, h + 0.012f, 0), new Vector3(1.42f, 0.006f, 0.92f), Mat(edge, 0.4f));
-            Title3D(d, symbol, new Vector3(0, h + 0.02f, 0.08f), 0.55f, Color.white);
+            Cyl(d, new Vector3(0, h + 0.017f, 0.1f), new Vector3(0.56f, 0.002f, 0.56f), Mat(Color.white));
+            TileIcons.Place(d, icon, new Vector3(0, h + 0.0195f, 0.1f), 0.53f);
             Title3D(d, label, new Vector3(0, h + 0.02f, -0.3f), 0.17f, Color.white, 0, false);
             var col = d.gameObject.AddComponent<BoxCollider>();
             col.center = new Vector3(0, h / 2, 0);
@@ -199,11 +201,8 @@ namespace FundoChile.View
             tile.localPosition = new Vector3(c.x, 0, c.z);
             tiles[i] = tile;
 
-            Color baseColor = Paleta.Casilla;
-            if (sq.Type == "property") baseColor = Color.Lerp(baseColor, Hex(GROUPS[sq.Group].Color), 0.16f);
-            if (sq.Type == "card") baseColor = sq.Deck == "fortuna" ? Paleta.CasillaFortuna : Paleta.CasillaCosas;
-            if (sq.Type == "port") baseColor = Paleta.CasillaPuerto;
-            var body = Box(tile, new Vector3(0, 0.03f, 0), new Vector3(w - 0.04f, 0.06f, d - 0.04f), Mat(baseColor), true);
+            // todas las casillas del mismo papel: el color de la zona va solo en la franja y el tipo, en el ícono
+            var body = Box(tile, new Vector3(0, 0.03f, 0), new Vector3(w - 0.04f, 0.06f, d - 0.04f), Mat(Paleta.Casilla), true);
             body.name = "casilla";
             var click = body.AddComponent<SquareClick>();
             click.Index = i;
@@ -221,24 +220,8 @@ namespace FundoChile.View
                 Box(tile, bandPos, bandSize, Mat(GROUPS[sq.Group].Color, 0.3f));
             }
 
-            float txt = 0.135f;
-            Vector3 textCenter = side == "corner" ? Vector3.zero : -inner * 0.08f;
-            if (side == "corner")
-            {
-                BuildCorner(tile, i);
-            }
-            else
-            {
-                string name = sq.Name;
-                int max = side == "left" || side == "right" ? 13 : 9;
-                string icon = TileIcons.For(sq);
-                float nameZ = icon != null ? 0.25f : 0.06f;
-                Text3D(tile, Wrap(name, max), textCenter + Vector3.up * 0.065f + new Vector3(0, 0, nameZ), txt, Paleta.Tinta, TextAnchor.MiddleCenter, FontStyle.Bold);
-                string sub = sq.Price > 0 ? Fmt(sq.Price) : sq.Type == "tax" ? "Paga " + Fmt(sq.Amount) : null;
-                // ícono plano del tipo de casilla, como una calcomanía impresa en el tablero
-                if (icon != null) TileIcons.Place(tile, icon, textCenter + new Vector3(0, 0.0625f, -0.06f), 0.52f);
-                if (sub != null) priceTexts[i] = Text3D(tile, sub, textCenter + new Vector3(0, 0.065f, icon != null ? -0.39f : -0.34f), 0.12f, Paleta.TextoPrecio);
-            }
+            if (side == "corner") BuildCorner(tile, i);
+            else LayTileContent(tile, i, sq, w, d, inner);
 
             // bandera del dueño (se muestra cuando alguien la compra)
             if (sq.Buyable)
@@ -259,6 +242,63 @@ namespace FundoChile.View
         }
 
         static Vector3 Perp(Vector3 inner) => new Vector3(inner.z, 0, -inner.x);
+
+        // Contenido de una casilla común. Todo se lee con el tablero de frente (texto sin girar): la franja
+        // de la zona va en el borde que mira al centro y en el resto se apilan, centrados, el nombre, el ícono
+        // y el precio. Las alturas se miden del texto real, así un nombre en dos líneas nunca pisa el ícono.
+        const float NameSize = 0.14f, NameMinSize = 0.105f, PriceSize = 0.115f;
+
+        void LayTileContent(Transform tile, int i, SquareInfo sq, float w, float d, Vector3 inner)
+        {
+            const float margin = 0.07f, bandReach = 0.36f, y = 0.065f, gap = 0.06f;
+            float xMin = -w / 2 + margin, xMax = w / 2 - margin, zMin = -d / 2 + margin, zMax = d / 2 - margin;
+            if (sq.Type == "property")
+            {
+                // la franja ocupa desde el borde de adentro hasta bandReach (ver BuildTile)
+                if (inner.z > 0.5f) zMax = d / 2 - bandReach;
+                else if (inner.z < -0.5f) zMin = -d / 2 + bandReach;
+                else if (inner.x > 0.5f) xMax = w / 2 - bandReach;
+                else xMin = -w / 2 + bandReach;
+            }
+            float width = xMax - xMin, height = zMax - zMin;
+            float cx = (xMin + xMax) / 2, cz = (zMin + zMax) / 2;
+
+            // nombre en Fredoka; si una sola palabra no cabe en el ancho, se achica en vez de cortarse
+            var name = Title3D(tile, sq.Name, Vector3.zero, NameSize, Paleta.Tinta, 0, false);
+            float longest = sq.Name.Split(' ').Max(word => name.GetPreferredValues(word).x);
+            if (longest > width) name.fontSize = Mathf.Max(NameMinSize, NameSize * width / longest) * 10f;
+            name.textWrappingMode = TextWrappingModes.Normal;
+            float nameH = name.GetPreferredValues(sq.Name, width, 0).y;
+            name.rectTransform.sizeDelta = new Vector2(width, nameH);
+
+            string sub = sq.Price > 0 ? Fmt(sq.Price) : sq.Type == "tax" ? "Paga " + Fmt(sq.Amount) : null;
+            TextMeshPro price = sub != null ? Text3D(tile, sub, Vector3.zero, PriceSize, Paleta.TextoPrecio, TextAnchor.MiddleCenter, FontStyle.Bold) : null;
+            float priceH = price != null ? price.GetPreferredValues(sub).y : 0;
+
+            // ícono del tipo de casilla, como una calcomanía impresa: lo más grande que quepa
+            string icon = TileIcons.For(sq);
+            float iconSize = 0;
+            if (icon != null) iconSize = Mathf.Clamp(height - nameH - (price != null ? priceH + gap : 0) - gap, 0.28f, 0.46f);
+
+            // sin ícono, el nombre y el precio quedan más separados
+            float priceGap = icon != null ? gap : gap * 2.5f;
+            float total = nameH + (icon != null ? gap + iconSize : 0) + (price != null ? priceGap + priceH : 0);
+            float z = cz + total / 2;
+            name.transform.localPosition = new Vector3(cx, y, z - nameH / 2);
+            z -= nameH;
+            if (icon != null)
+            {
+                z -= gap;
+                TileIcons.Place(tile, icon, new Vector3(cx, 0.0625f, z - iconSize / 2), iconSize);
+                z -= iconSize;
+            }
+            if (price != null)
+            {
+                z -= priceGap;
+                price.transform.localPosition = new Vector3(cx, y, z - priceH / 2);
+                priceTexts[i] = price;
+            }
+        }
 
         void BuildCorner(Transform tile, int i)
         {

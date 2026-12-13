@@ -1,6 +1,7 @@
 // Íconos planos (2D) para las casillas especiales: puertos, servicios, Fortuna, Cosas de Chile e impuestos.
-// Se dibujan por código con figuras simples (distancias con signo) en una textura con fondo transparente
-// y se pegan sobre la casilla como una calcomanía del color de cada tipo.
+// Todos tienen la misma forma: un círculo del color de su tipo con el dibujo en blanco adentro, con el mismo
+// grosor de trazo. Se dibujan por código con figuras simples (distancias con signo) y la misma textura se usa
+// en el tablero (como calcomanía sobre la casilla) y en la interfaz (cartas y tarjetas de propiedad).
 using System;
 using System.Collections.Generic;
 using FundoChile.Core;
@@ -11,7 +12,9 @@ namespace FundoChile.View
 {
     public static class TileIcons
     {
-        const int Size = 160;
+        const int Size = 192;
+        const float BadgeRadius = 0.48f;   // círculo de color (la textura mide 1)
+        const float GlyphScale = 0.64f;    // tamaño del dibujo blanco dentro del círculo
         static readonly Dictionary<string, Texture2D> textures = new Dictionary<string, Texture2D>();
         static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
         static Mesh quad;
@@ -29,7 +32,7 @@ namespace FundoChile.View
             }
         }
 
-        static Color Tint(string icon)
+        public static Color Tint(string icon)
         {
             switch (icon)
             {
@@ -75,7 +78,7 @@ namespace FundoChile.View
         static Material Material(string icon)
         {
             if (mats.TryGetValue(icon, out var m) && m) return m;
-            m = new Material(Shader.Find("Sprites/Default")) { mainTexture = Texture(icon), color = Tint(icon) };
+            m = new Material(Shader.Find("Sprites/Default")) { mainTexture = Texture(icon), color = Color.white };
             m.renderQueue = 3000;
             mats[icon] = m;
             return m;
@@ -88,12 +91,18 @@ namespace FundoChile.View
             t = new Texture2D(Size, Size, TextureFormat.RGBA32, true) { name = "icono " + icon, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
             var px = new Color32[Size * Size];
             float aa = 1.3f / Size;
+            var center = new Vector2(0.5f, 0.5f);
+            Color tint = Tint(icon);
             for (int y = 0; y < Size; y++)
                 for (int x = 0; x < Size; x++)
                 {
                     var p = new Vector2((x + 0.5f) / Size, (y + 0.5f) / Size);
-                    float a = Mathf.Clamp01(0.5f - sdf(p) / aa);
-                    px[y * Size + x] = new Color32(255, 255, 255, (byte)(a * 255));
+                    float badge = Mathf.Clamp01(0.5f - Circle(p, center, BadgeRadius) / aa);
+                    var q = (p - center) / GlyphScale + center;
+                    float glyph = Mathf.Clamp01(0.5f - sdf(q) * GlyphScale / aa);
+                    var c = Color.Lerp(tint, Color.white, glyph);
+                    c.a = badge;
+                    px[y * Size + x] = c;
                 }
             t.SetPixels32(px);
             t.Apply(true);
@@ -115,6 +124,8 @@ namespace FundoChile.View
                 default: return Coins;
             }
         }
+
+        const float Stroke = 0.05f; // grosor de los trazos de todos los dibujos
 
         static float Union(params float[] d) { float m = d[0]; for (int i = 1; i < d.Length; i++) m = Mathf.Min(m, d[i]); return m; }
         static float Cut(float a, float b) => Mathf.Max(a, -b);
@@ -188,10 +199,10 @@ namespace FundoChile.View
         {
             var c = new Vector2(0.5f, 0.45f);
             return Union(
-                Ring(p, new Vector2(0.5f, 0.82f), 0.065f, 0.028f),
-                Seg(p, new Vector2(0.5f, 0.74f), new Vector2(0.5f, 0.16f), 0.034f),
-                Seg(p, new Vector2(0.34f, 0.64f), new Vector2(0.66f, 0.64f), 0.03f),
-                Arc(p, c, 0.29f, 0.032f, 200, 340),
+                Ring(p, new Vector2(0.5f, 0.83f), 0.075f, Stroke),
+                Seg(p, new Vector2(0.5f, 0.74f), new Vector2(0.5f, 0.16f), Stroke),
+                Seg(p, new Vector2(0.33f, 0.63f), new Vector2(0.67f, 0.63f), Stroke),
+                Arc(p, c, 0.29f, Stroke, 200, 340),
                 Triangle(p, new Vector2(0.15f, 0.42f), new Vector2(0.27f, 0.3f), new Vector2(0.13f, 0.27f)),
                 Triangle(p, new Vector2(0.85f, 0.42f), new Vector2(0.87f, 0.27f), new Vector2(0.73f, 0.3f)));
         }
@@ -199,14 +210,14 @@ namespace FundoChile.View
         static float Bulb(Vector2 p)
         {
             float glass = SmoothUnion(Circle(p, new Vector2(0.5f, 0.6f), 0.24f), RBox(p, new Vector2(0.5f, 0.37f), new Vector2(0.11f, 0.08f), 0.03f), 0.06f);
-            float filament = Union(Seg(p, new Vector2(0.44f, 0.42f), new Vector2(0.47f, 0.6f), 0.018f), Seg(p, new Vector2(0.56f, 0.42f), new Vector2(0.53f, 0.6f), 0.018f));
+            float filament = Union(Seg(p, new Vector2(0.44f, 0.42f), new Vector2(0.47f, 0.6f), Stroke * 0.5f), Seg(p, new Vector2(0.56f, 0.42f), new Vector2(0.53f, 0.6f), Stroke * 0.5f));
             float base1 = RBox(p, new Vector2(0.5f, 0.24f), new Vector2(0.1f, 0.025f), 0.02f);
             float base2 = RBox(p, new Vector2(0.5f, 0.175f), new Vector2(0.085f, 0.025f), 0.02f);
             float tip = RBox(p, new Vector2(0.5f, 0.12f), new Vector2(0.05f, 0.02f), 0.02f);
             float rays = Union(
-                Seg(p, new Vector2(0.5f, 0.9f), new Vector2(0.5f, 0.96f), 0.016f),
-                Seg(p, new Vector2(0.2f, 0.8f), new Vector2(0.16f, 0.85f), 0.016f),
-                Seg(p, new Vector2(0.8f, 0.8f), new Vector2(0.84f, 0.85f), 0.016f));
+                Seg(p, new Vector2(0.5f, 0.92f), new Vector2(0.5f, 0.97f), Stroke * 0.7f),
+                Seg(p, new Vector2(0.21f, 0.81f), new Vector2(0.17f, 0.86f), Stroke * 0.7f),
+                Seg(p, new Vector2(0.79f, 0.81f), new Vector2(0.83f, 0.86f), Stroke * 0.7f));
             return Union(Cut(glass, filament), base1, base2, tip, rays);
         }
 
@@ -214,7 +225,7 @@ namespace FundoChile.View
         {
             float body = SmoothUnion(Circle(p, new Vector2(0.5f, 0.36f), 0.24f),
                 Triangle(p, new Vector2(0.5f, 0.9f), new Vector2(0.29f, 0.45f), new Vector2(0.71f, 0.45f)), 0.05f);
-            float shine = Arc(p, new Vector2(0.5f, 0.36f), 0.15f, 0.022f, 195, 255);
+            float shine = Arc(p, new Vector2(0.5f, 0.36f), 0.14f, Stroke * 0.6f, 195, 255);
             return Cut(body, shine);
         }
 
@@ -224,10 +235,10 @@ namespace FundoChile.View
             float r = 0.17f;
             var end = c + new Vector2(Mathf.Cos(-50 * Mathf.Deg2Rad), Mathf.Sin(-50 * Mathf.Deg2Rad)) * r;
             return Union(
-                Arc(p, c, r, 0.058f, -50, 180),
-                Seg(p, end, new Vector2(0.5f, 0.43f), 0.058f),
-                Seg(p, new Vector2(0.5f, 0.43f), new Vector2(0.5f, 0.36f), 0.058f),
-                Circle(p, new Vector2(0.5f, 0.17f), 0.065f));
+                Arc(p, c, r, Stroke * 1.2f, -50, 180),
+                Seg(p, end, new Vector2(0.5f, 0.43f), Stroke * 1.2f),
+                Seg(p, new Vector2(0.5f, 0.43f), new Vector2(0.5f, 0.36f), Stroke * 1.2f),
+                Circle(p, new Vector2(0.5f, 0.17f), Stroke * 1.35f));
         }
 
         static float Coins(Vector2 p)

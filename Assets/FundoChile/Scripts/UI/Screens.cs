@@ -70,7 +70,7 @@ namespace FundoChile.UI
             shade.sprite = null;
             Stretch(shade.rectTransform);
 
-            var card = Panel(homeRoot, Alpha(Cream, 0.97f), "tarjeta", null, true);
+            var card = PaperPanel(homeRoot, Alpha(Cream, 0.97f), "tarjeta", null, true);
             Place(card.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(110, 0), new Vector2(600, 0));
             VStack(card, 14, 36);
             Fit(card);
@@ -243,7 +243,7 @@ namespace FundoChile.UI
             shade.sprite = null;
             Stretch(shade.rectTransform);
 
-            var card = Panel(lobbyRoot, Alpha(Cream, 0.97f), "tarjeta", null, true);
+            var card = PaperPanel(lobbyRoot, Alpha(Cream, 0.97f), "tarjeta", null, true);
             Place(card.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(110, 0), new Vector2(640, 0));
             VStack(card, 12, 34);
             Fit(card);

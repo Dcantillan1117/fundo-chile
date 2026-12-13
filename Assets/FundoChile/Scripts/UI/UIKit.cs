@@ -54,6 +54,128 @@ namespace FundoChile.UI
         public static Sprite RoundSmall => roundSmall ? roundSmall : (roundSmall = MakeRound(32, 10));
         public static Sprite Circle => circle ? circle : (circle = MakeRound(64, 32));
 
+        // ---------- papel ----------
+        // Las superficies crema (ventanas, cartas, tarjetas, paneles) llevan una textura de papel muy suave:
+        // un grano fino que oscurece apenas un 2-3 %. El grano va dentro del mismo sprite redondeado y la
+        // imagen se dibuja en modo Tiled, así el grano no se estira en las ventanas grandes. El ruido se repite
+        // cada PaperPeriod píxeles (también en los bordes y esquinas), por eso los mosaicos no muestran costuras.
+        const int PaperPeriod = 128;
+        static Sprite paperRound, paperSmall;
+
+        public static Sprite PaperRound => paperRound ? paperRound : (paperRound = MakePaper(22));
+        public static Sprite PaperRoundSmall => paperSmall ? paperSmall : (paperSmall = MakePaper(10));
+
+        static float PaperHash(int x, int y)
+        {
+            unchecked
+            {
+                uint h = (uint)(x * 374761393 + y * 668265263);
+                h = (h ^ (h >> 13)) * 1274126177;
+                return ((h ^ (h >> 16)) & 0xffff) / 65535f;
+            }
+        }
+
+        // Ruido de valor que se repite cada PaperPeriod píxeles (celdas de 'cell' píxeles).
+        static float PaperNoise(int x, int y, int cell)
+        {
+            int n = PaperPeriod / cell;
+            float fx = (float)x / cell, fy = (float)y / cell;
+            int x0 = Mathf.FloorToInt(fx), y0 = Mathf.FloorToInt(fy);
+            float tx = fx - x0, ty = fy - y0;
+            tx = tx * tx * (3 - 2 * tx);
+            ty = ty * ty * (3 - 2 * ty);
+            int ax = ((x0 % n) + n) % n, ay = ((y0 % n) + n) % n, bx = (ax + 1) % n, by = (ay + 1) % n;
+            float a = Mathf.Lerp(PaperHash(ax, ay + cell * 7919), PaperHash(bx, ay + cell * 7919), tx);
+            float b = Mathf.Lerp(PaperHash(ax, by + cell * 7919), PaperHash(bx, by + cell * 7919), tx);
+            return Mathf.Lerp(a, b, ty);
+        }
+
+        static Sprite MakePaper(int radius)
+        {
+            int size = PaperPeriod + radius * 2;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "papel" };
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    // posición dentro del período: el centro del sprite empieza en 0
+                    int u = ((x - radius) % PaperPeriod + PaperPeriod) % PaperPeriod;
+                    int v = ((y - radius) % PaperPeriod + PaperPeriod) % PaperPeriod;
+                    float grain = 0.016f * PaperNoise(u, v, 8) + 0.014f * PaperNoise(u, v, 4) + 0.022f * PaperHash(u, v);
+                    float g = 1f - grain;
+                    float cx = Mathf.Clamp(x + 0.5f, radius, size - radius);
+                    float cy = Mathf.Clamp(y + 0.5f, radius, size - radius);
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
+                    float a = Mathf.Clamp01(radius - d + 0.5f);
+                    px[y * size + x] = new Color(g, g, g, a);
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+        }
+
+        // ---------- marco fino ----------
+        // Solo el borde de un rectángulo redondeado (2 px), para el filete interior de las cartas.
+        static Sprite frame;
+
+        public static Sprite FrameSprite => frame ? frame : (frame = MakeFrame(48, 14, 2f));
+
+        static Sprite MakeFrame(int size, int radius, float thickness)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "marco" };
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float cx = Mathf.Clamp(x + 0.5f, radius, size - radius);
+                    float cy = Mathf.Clamp(y + 0.5f, radius, size - radius);
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
+                    float a = Mathf.Clamp01(radius - d + 0.5f) - Mathf.Clamp01(radius - thickness - d + 0.5f);
+                    tex.SetPixel(x, y, new Color(1, 1, 1, a));
+                }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+        }
+
+        // Filete de color a 'inset' píxeles del borde de su padre.
+        public static Image FrameLine(Transform parent, Color color, float inset)
+        {
+            var img = Panel(parent, color, "filete", FrameSprite);
+            img.raycastTarget = false;
+            Stretch(img.rectTransform, inset, inset, inset, inset);
+            return img;
+        }
+
+        // Ícono de casilla (el mismo círculo con dibujo blanco del tablero), del tamaño pedido y centrado.
+        public static RawImage Icon(Transform parent, string icon, float size)
+        {
+            var img = new GameObject("icono " + icon, typeof(RectTransform)).AddComponent<RawImage>();
+            img.transform.SetParent(parent, false);
+            img.texture = FundoChile.View.TileIcons.Texture(icon);
+            img.raycastTarget = false;
+            Place(img.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size));
+            return img;
+        }
+
+        // Muestra una foto recortada al centro para llenar un recuadro de w x h sin deformarse.
+        public static RawImage PhotoFill(Transform parent, Texture2D tex, float w, float h)
+        {
+            var img = new GameObject("foto", typeof(RectTransform)).AddComponent<RawImage>();
+            img.transform.SetParent(parent, false);
+            img.texture = tex;
+            float target = w / h, a = tex.width / (float)tex.height;
+            img.uvRect = a > target ? new Rect((1 - target / a) / 2, 0, target / a, 1) : new Rect(0, (1 - a / target) / 2, 1, a / target);
+            img.raycastTarget = false;
+            return img;
+        }
+
+        // Igual que Panel, pero con textura de papel. Para las superficies crema y de papel.
+        public static Image PaperPanel(Transform parent, Color color, string name = "papel", Sprite sprite = null, bool shadow = false)
+        {
+            var img = Panel(parent, color, name, sprite == RoundSmall ? PaperRoundSmall : PaperRound, shadow);
+            img.type = Image.Type.Tiled;
+            return img;
+        }
+
         public static RectTransform Rect(string name, Transform parent)
         {
             var go = new GameObject(name, typeof(RectTransform));

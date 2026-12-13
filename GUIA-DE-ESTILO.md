@@ -16,7 +16,7 @@ Un **fundo chileno** convertido en juego de mesa: cremas y papeles de campo, tie
 | Colores dentro de un texto | `Paleta.Html(color)` | `$"<color={Paleta.Html(Paleta.Azul)}>FUNDO</color>"` |
 | Colores de zonas y de jugadores | `Assets/FundoChile/Scripts/Core/BoardData.cs` | `GROUPS[..].Color` y `COLORS`. Se quedan en Core porque también los usa el servidor. |
 | Letras | `Assets/FundoChile/Scripts/UI/Fuentes.cs` | `Fuentes.Titulo`, `Fuentes.Texto`… |
-| Botones, paneles, campos, textos | `Assets/FundoChile/Scripts/UI/UIKit.cs` | `UIKit.Button`, `UIKit.Panel`, `UIKit.Title`, `UIKit.Label`, `UIKit.Input` |
+| Botones, paneles, campos, textos | `Assets/FundoChile/Scripts/UI/UIKit.cs` | `UIKit.Button`, `UIKit.Panel`, `UIKit.PaperPanel`, `UIKit.Title`, `UIKit.Label`, `UIKit.Input`, `UIKit.Icon` |
 | Textos y piezas del tablero 3D | `Assets/FundoChile/Scripts/View/Kit.cs` | `Kit.Title3D`, `Kit.Text3D`, `Kit.Mat(color)` |
 
 ## Reglas
@@ -146,6 +146,25 @@ Todos se hacen con `UIKit.Button(padre, texto, acción, estilo, tamaño)`, con l
 | `Ghost` | transparente | `Tinta` | `Tinta` al 8 % | Acciones discretas |
 
 Al pasar el mouse, el fondo se aclara un 12 % hacia blanco. Un botón desactivado queda al 40 %.
+
+## Papel, casillas, íconos y cartas
+
+- **Papel:** las superficies crema (ventanas, panel, cartas, tarjetas y notas) llevan un grano de papel muy suave. Se hacen con `UIKit.PaperPanel(padre, color, …)` en vez de `UIKit.Panel`. El grano se repite sin costuras y respeta las esquinas redondeadas. Los botones, las franjas de color y los dorsos van lisos.
+- **Casillas:** todas del mismo `casilla`. El color de la zona va solo en la franja del borde de adentro y el tipo, en el ícono. Encima van, centrados: el nombre en Fredoka, el ícono y el precio en Nunito Bold `texto-precio`. Un nombre largo pasa a dos líneas y, si una palabra no cabe, se achica en vez de cortarse.
+- **Íconos:** todos tienen la misma forma: un círculo del color de su tipo con el dibujo en blanco y el mismo grosor de trazo (`View/TileIcons.cs`). La misma imagen se usa en el tablero, en los mazos, en las cartas y en las tarjetas (`UIKit.Icon(padre, icono, tamaño)`). El blanco llega al menos a 3 : 1 contra cada círculo.
+
+| Ícono | Color del círculo | Casillas |
+| --- | --- | --- |
+| ancla | `icono-ancla` | Puertos |
+| ampolleta | `icono-ampolleta` | Compañía de Luz |
+| gota | `icono-gota` | Agua Potable |
+| auto | `icono-auto` | TAG Autopista |
+| monedas | `icono-otro` | Contribuciones |
+| pregunta | `rojo` | Fortuna |
+| estrella | `azul` | Cosas de Chile |
+
+- **Cartas de Fortuna y Cosas de Chile:** el dorso es del color del mazo, con un filete blanco y el ícono del mazo en un sello blanco, con el nombre debajo. El frente es de papel `crema`, con un filete fino del color del mazo (`UIKit.FrameLine`) y la franja de arriba con el ícono y el título. Los mazos del tablero llevan el mismo sello.
+- **Tarjeta de propiedad:** arriba la franja de la zona con el tipo y el nombre, debajo la foto del lugar con esquinas redondeadas (o el ícono, si es un puerto o servicio sin foto), luego el arriendo y abajo el precio. Si está hipotecada, en vez del arriendo va la franja de vueltas. En la ventana de una casilla la tarjeta va sin foto, porque la foto grande ya está al lado.
 
 ## La marca
 

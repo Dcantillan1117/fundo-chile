@@ -15,13 +15,26 @@ namespace FundoChile.UI
     // Tarjeta de propiedad (título de dominio), como en los juegos de mesa.
     public static class DeedCard
     {
+        // Ubica rt a lo ancho de la tarjeta (con 'side' de margen), a 'top' del borde de arriba y de alto 'height'.
+        static void TopBox(RectTransform rt, float top, float height, float side)
+        {
+            rt.anchorMin = new Vector2(0, 1);
+            rt.anchorMax = new Vector2(1, 1);
+            rt.pivot = new Vector2(0.5f, 1);
+            rt.sizeDelta = new Vector2(-side * 2, height);
+            rt.anchoredPosition = new Vector2(0, -top);
+        }
+
         public static Color ZoneColor(SquareInfo sq) => sq.Type == "property" ? Hex(GROUPS[sq.Group].Color) : sq.Type == "port" ? Paleta.PuertoTarjeta : Paleta.ServicioTarjeta;
 
-        public static RectTransform Make(Transform parent, int i, Prop pr, UnityAction onClick, float scale = 1f, bool selected = false)
+        // Arriba la franja de la zona con el nombre; debajo la foto del lugar (o, si no hay foto, el ícono del
+        // puerto o del servicio); luego el arriendo y abajo el precio. withPhoto = false cuando la foto grande
+        // ya se ve al lado (ventana de la casilla).
+        public static RectTransform Make(Transform parent, int i, Prop pr, UnityAction onClick, float scale = 1f, bool selected = false, bool withPhoto = true)
         {
             var sq = SQUARES[i];
             float w = 124 * scale, h = 166 * scale;
-            var card = Panel(parent, selected ? Paleta.Seleccion : Paleta.Crema, "tarjeta " + sq.Name, RoundSmall, true);
+            var card = PaperPanel(parent, selected ? Paleta.Seleccion : Paleta.Crema, "tarjeta " + sq.Name, RoundSmall, true);
             var outline = card.gameObject.AddComponent<Outline>();
             outline.effectColor = selected ? Gold : Line;
             outline.effectDistance = selected ? new Vector2(3, -3) : new Vector2(1, -1);
@@ -36,30 +49,72 @@ namespace FundoChile.UI
                 b.onClick.AddListener(onClick);
             }
 
+            // alturas fijas (en fracción del alto): franja, foto, arriendo y precio, sin que nada se pise
+            float pad = 5 * scale, gap = 3 * scale;
+            var photo = withPhoto ? FundoChile.View.PlacePhotos.Get(sq.Name, out _) : null;
+            string icon = FundoChile.View.TileIcons.For(sq);
+            // con foto o ícono la franja es más baja; sin nada, la franja ocupa ese espacio como antes
+            bool picture = photo != null || (withPhoto && icon != null);
+            float headH = picture ? h * 0.25f : h * 0.44f, picH = picture ? h * 0.27f : 0, priceH = h * 0.18f;
+            bool mortgaged = pr != null && pr.mortgaged;
+
             var head = Panel(card.transform, ZoneColor(sq), "cabeza", RoundSmall);
-            head.rectTransform.anchorMin = new Vector2(0, 1);
-            head.rectTransform.anchorMax = new Vector2(1, 1);
-            head.rectTransform.pivot = new Vector2(0.5f, 1);
-            head.rectTransform.sizeDelta = new Vector2(-10 * scale, h * 0.44f);
-            head.rectTransform.anchoredPosition = new Vector2(0, -5 * scale);
+            TopBox(head.rectTransform, pad, headH, pad);
             string kind = sq.Type == "property" ? GROUPS[sq.Group].Name.ToUpperInvariant() : sq.Type == "port" ? "PUERTO" : "SERVICIO";
-            var ht = Label(head.transform, $"<size={Mathf.RoundToInt(10 * scale)}>{kind}</size>\n<b>{sq.Name}</b>", Mathf.RoundToInt(15 * scale), Color.white, TextAnchor.MiddleCenter);
-            Stretch(ht.rectTransform, 4, 2, 4, 2);
+            var ht = Label(head.transform, $"<size={Mathf.RoundToInt(9 * scale)}>{kind}</size>\n<b>{sq.Name}</b>", Mathf.RoundToInt(14 * scale), Color.white, TextAnchor.MiddleCenter);
+            Stretch(ht.rectTransform, 4, 1, 4, 1);
+            ht.lineSpacing = -14;
+            ht.enableAutoSizing = true; // un nombre largo en dos líneas se achica antes que salirse de la franja
+            ht.fontSizeMin = Mathf.RoundToInt(9 * scale);
+            ht.fontSizeMax = ht.fontSize;
             TextShadow(ht, new Color(0, 0, 0, 0.4f), new Vector2(1, -1));
 
-            string line = sq.Type == "property" ? "Arriendo " + Fmt(PropertyRents(sq)[pr != null ? pr.houses : 0])
-                : sq.Type == "port" ? "Desde " + Fmt(PORT_RENT[1]) : "Según los dados";
-            string houses = pr != null && pr.houses > 0 ? (pr.houses == 5 ? "\n<color=" + Paleta.Html(Paleta.Edificio) + ">Edificio</color>" : $"\n<color={Paleta.Html(Paleta.VerdeCasas)}>{pr.houses} casa{(pr.houses > 1 ? "s" : "")}</color>") : "";
-            var body = Label(card.transform, line + houses, Mathf.RoundToInt(13 * scale), Paleta.TextoTarjeta, TextAnchor.MiddleCenter);
-            body.rectTransform.anchorMin = new Vector2(0, 0.2f);
-            body.rectTransform.anchorMax = new Vector2(1, 0.56f);
-            body.rectTransform.offsetMin = body.rectTransform.offsetMax = Vector2.zero;
+            // foto del lugar (con las esquinas redondeadas) o, si no hay foto, el ícono del puerto o servicio
+            float picTop = pad + headH + gap;
+            if (photo != null)
+            {
+                var frame = Panel(card.transform, Paleta.Tinta, "marco foto", RoundSmall);
+                TopBox(frame.rectTransform, picTop, picH, pad);
+                frame.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+                var pic = PhotoFill(frame.transform, photo, w - pad * 2, picH);
+                Stretch(pic.rectTransform);
+            }
+            else if (picture)
+            {
+                var ic = Icon(card.transform, icon, picH * 0.92f);
+                ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0.5f, 1);
+                ic.rectTransform.anchoredPosition = new Vector2(0, -picTop - picH / 2);
+            }
+
+            // arriendo (o, si está hipotecada, las vueltas que le quedan: no cobra arriendo)
+            float bodyTop = picture ? picTop + picH : pad + headH, bodyH = h - bodyTop - priceH;
+            if (mortgaged)
+            {
+                var laps = Panel(card.transform, (pr.laps ?? 0) >= MORTGAGE_LAPS - 1 ? Red : Paleta.RojoProfundo, "vueltas", RoundSmall);
+                TopBox(laps.rectTransform, bodyTop + (bodyH - 20 * scale) / 2, 20 * scale, 6 * scale);
+                var lt = Label(laps.transform, $"Vuelta {pr.laps ?? 0} de {MORTGAGE_LAPS}", Mathf.RoundToInt(11 * scale), Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+                Stretch(lt.rectTransform);
+            }
+            else
+            {
+                string line = sq.Type == "property" ? "Arriendo " + Fmt(PropertyRents(sq)[pr != null ? pr.houses : 0])
+                    : sq.Type == "port" ? "Desde " + Fmt(PORT_RENT[1]) : "Según los dados";
+                string houses = pr != null && pr.houses > 0 ? (pr.houses == 5 ? "\n<color=" + Paleta.Html(Paleta.Edificio) + ">Edificio</color>" : $"\n<color={Paleta.Html(Paleta.VerdeCasas)}>{pr.houses} casa{(pr.houses > 1 ? "s" : "")}</color>") : "";
+                var body = Label(card.transform, line + houses, Mathf.RoundToInt(13 * scale), Paleta.TextoTarjeta, TextAnchor.MiddleCenter);
+                TopBox(body.rectTransform, bodyTop, bodyH, 2 * scale);
+                body.lineSpacing = -10;
+                body.enableAutoSizing = true;
+                body.fontSizeMin = Mathf.RoundToInt(10 * scale);
+                body.fontSizeMax = body.fontSize;
+            }
             var price = Label(card.transform, Fmt(sq.Price), Mathf.RoundToInt(15 * scale), Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
             price.rectTransform.anchorMin = new Vector2(0, 0);
-            price.rectTransform.anchorMax = new Vector2(1, 0.2f);
-            price.rectTransform.offsetMin = price.rectTransform.offsetMax = Vector2.zero;
+            price.rectTransform.anchorMax = new Vector2(1, 0);
+            price.rectTransform.pivot = new Vector2(0.5f, 0);
+            price.rectTransform.sizeDelta = new Vector2(0, priceH);
+            price.rectTransform.anchoredPosition = Vector2.zero;
 
-            if (pr != null && pr.mortgaged)
+            if (mortgaged)
             {
                 var stamp = Label(card.transform, "HIPOTECADA", Mathf.RoundToInt(17 * scale), Red, TextAnchor.MiddleCenter, FontStyle.Bold);
                 Stretch(stamp.rectTransform);
@@ -71,14 +126,6 @@ namespace FundoChile.UI
                 stamp.enableAutoSizing = true;
                 stamp.fontSizeMin = 6;
                 stamp.fontSizeMax = stamp.fontSize;
-                var laps = Panel(card.transform, (pr.laps ?? 0) >= MORTGAGE_LAPS - 1 ? Red : Paleta.RojoProfundo, "vueltas", RoundSmall);
-                laps.rectTransform.anchorMin = new Vector2(0, 0);
-                laps.rectTransform.anchorMax = new Vector2(1, 0);
-                laps.rectTransform.pivot = new Vector2(0.5f, 0);
-                laps.rectTransform.sizeDelta = new Vector2(-8 * scale, 20 * scale);
-                laps.rectTransform.anchoredPosition = new Vector2(0, 30 * scale);
-                var lt = Label(laps.transform, $"Vuelta {pr.laps ?? 0} de {MORTGAGE_LAPS}", Mathf.RoundToInt(11 * scale), Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-                Stretch(lt.rectTransform);
             }
             return card.rectTransform;
         }
@@ -136,7 +183,7 @@ namespace FundoChile.UI
             // con tarjeta, el alto de la tarjeta; sin ella (impuestos, esquinas), solo lo que ocupa el texto
             float rowH = sq.Buyable ? 300 : -1;
             Size(row, rowH, rowH, -1, -1, -1, sq.Buyable ? 1 : -1);
-            if (sq.Buyable) DeedCard.Make(row, i, pr, null, 1.4f);
+            if (sq.Buyable) DeedCard.Make(row, i, pr, null, 1.4f, false, photo == null);
             var info = Rect("info", row);
             VStack(info, 6, 0);
             Size(info, rowH, rowH, 300, 300, 1);

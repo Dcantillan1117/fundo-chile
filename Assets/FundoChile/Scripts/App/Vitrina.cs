@@ -60,6 +60,15 @@ namespace FundoChile.App
             hud.Refresh();
             yield return new WaitForSeconds(0.6f);
             yield return Shot("03-partida");
+            app.Cam.TopView();
+            yield return new WaitForSeconds(2.5f);
+            yield return Shot("03b-tablero-aereo");
+            app.Cam.ResetView();
+            yield return new WaitForSeconds(2f);
+
+            // los íconos de las casillas, uno por archivo, para revisarlos de cerca
+            foreach (var icon in new[] { "ancla", "ampolleta", "gota", "pregunta", "estrella", "auto", "monedas" })
+                File.WriteAllBytes(Path.Combine(dir, "icono-" + icon + ".png"), FundoChile.View.TileIcons.Texture(icon).EncodeToPNG());
 
             hud.OpenSquare(1); yield return Pause(); yield return Shot("04-casilla-propiedad");
             hud.OpenSquare(5); yield return Pause(); yield return Shot("05-casilla-puerto");
@@ -87,7 +96,9 @@ namespace FundoChile.App
             yield return new WaitForSeconds(0.5f);
 
             hud.ShowCard("fortuna", "Fortuna", "Ganaste el concurso de cueca del colegio. Cobra el premio.", "Le salió a Prueba", "$50.000", 6);
-            yield return new WaitForSeconds(1.6f);
+            yield return new WaitForSeconds(0.45f);
+            yield return Shot("12a-carta-dorso"); // todavía en vuelo, mostrando el dorso
+            yield return new WaitForSeconds(1.15f);
             yield return Shot("12-carta-fortuna");
             yield return new WaitForSeconds(5f);
             hud.ShowCard("cosas", "Cosas de Chile", "Se cortó la luz en todo el barrio por el temporal. Paga la reparación de tus casas: $25.000 por casa.", "Le salió a Prueba", null, 6);
