@@ -154,7 +154,7 @@ namespace FundoChile.View
         static bool TypingInUI()
         {
             var es = EventSystem.current;
-            return es != null && es.currentSelectedGameObject != null && es.currentSelectedGameObject.GetComponent<UnityEngine.UI.InputField>() != null;
+            return es != null && es.currentSelectedGameObject != null && es.currentSelectedGameObject.GetComponent<TMPro.TMP_InputField>() != null;
         }
     }
 }

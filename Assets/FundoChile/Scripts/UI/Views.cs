@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FundoChile.App;
 using FundoChile.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
@@ -43,9 +44,8 @@ namespace FundoChile.UI
             head.rectTransform.anchoredPosition = new Vector2(0, -5 * scale);
             string kind = sq.Type == "property" ? GROUPS[sq.Group].Name.ToUpperInvariant() : sq.Type == "port" ? "PUERTO" : "SERVICIO";
             var ht = Label(head.transform, $"<size={Mathf.RoundToInt(10 * scale)}>{kind}</size>\n<b>{sq.Name}</b>", Mathf.RoundToInt(15 * scale), Color.white, TextAnchor.MiddleCenter);
-            ht.supportRichText = true;
             Stretch(ht.rectTransform, 4, 2, 4, 2);
-            ht.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.4f);
+            TextShadow(ht, new Color(0, 0, 0, 0.4f), new Vector2(1, -1));
 
             string line = sq.Type == "property" ? "Arriendo " + Fmt(PropertyRents(sq)[pr != null ? pr.houses : 0])
                 : sq.Type == "port" ? "Desde " + Fmt(PORT_RENT[1]) : "Según los dados";
@@ -269,7 +269,7 @@ namespace FundoChile.UI
             var row = Row(col.transform, 8, 44);
             Label(row, "Plata:", 18).gameObject.AddComponent<LayoutElement>().preferredWidth = 70;
             var field = Input(row, "$0", 18, 9);
-            field.contentType = InputField.ContentType.IntegerNumber;
+            field.contentType = TMP_InputField.ContentType.IntegerNumber;
             field.text = money > 0 ? (money * 1000).ToString() : "";
             Size(field, 44, 44, 160, 160, 1);
             field.onEndEdit.AddListener(v =>

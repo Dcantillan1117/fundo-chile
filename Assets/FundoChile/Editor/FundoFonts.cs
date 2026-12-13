@@ -123,6 +123,35 @@ namespace FundoChile.EditorTools
             }
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+            LinkWeights();
+        }
+
+        // Negrita y cursiva de verdad: <b> e <i> dentro de un texto usan el archivo grueso o cursivo de la
+        // misma familia en vez de engrosar o inclinar la letra normal.
+        // (regular, negrita, cursiva) — índice 4 de la tabla es peso 400 y el 7 es peso 700
+        static readonly (string regular, string bold, string italic)[] Families =
+        {
+            ("CormorantGaramond-Regular", "CormorantGaramond-SemiBold", "CormorantGaramond-Italic"),
+            ("Fredoka-SemiBold", "Fredoka-Bold", null),
+            ("Nunito-Regular", "Nunito-Bold", "Nunito-Italic"),
+            ("Nunito-SemiBold", "Nunito-Bold", "Nunito-Italic"),
+        };
+
+        [MenuItem("Fundo Chile/Enlazar negritas y cursivas")]
+        public static void LinkWeights()
+        {
+            TMP_FontAsset Load(string n) => n == null ? null : AssetDatabase.LoadAssetAtPath<TMP_FontAsset>($"{OutDir}/{n} SDF.asset");
+            foreach (var (regular, bold, italic) in Families)
+            {
+                var fa = Load(regular);
+                if (fa == null) { Debug.LogError("Fundo Chile: no encontré " + regular); continue; }
+                var table = fa.fontWeightTable;
+                table[4].italicTypeface = Load(italic);
+                table[7].regularTypeface = Load(bold);
+                EditorUtility.SetDirty(fa);
+                Debug.Log($"Fundo Chile: {regular} -> negrita {bold}, cursiva {italic ?? "(simulada)"}");
+            }
+            AssetDatabase.SaveAssets();
         }
 
         // TryAddCharacters también reporta los caracteres que la fuente simplemente no trae (Cormorant no

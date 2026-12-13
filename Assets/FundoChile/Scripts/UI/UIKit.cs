@@ -1,5 +1,7 @@
 // Kit para armar la interfaz (UGUI) desde código: paneles redondeados, textos, botones, campos y listas.
+// Los textos son de TextMeshPro (nítidos a cualquier tamaño) con las fuentes de UI/Fuentes.cs.
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -96,21 +98,61 @@ namespace FundoChile.UI
             return img;
         }
 
-        public static Text Label(Transform parent, string text, int size = 20, Color? color = null, TextAnchor align = TextAnchor.MiddleLeft, FontStyle style = FontStyle.Normal, string name = "texto")
+        // Texto en Nunito: normal, negrita (Bold) o cursiva (Italic). Acepta <b>, <i>, <color> y <size>.
+        public static TextMeshProUGUI Label(Transform parent, string text, int size = 20, Color? color = null, TextAnchor align = TextAnchor.MiddleLeft, FontStyle style = FontStyle.Normal, string name = "texto")
         {
             var r = Rect(name, parent);
-            var t = r.gameObject.AddComponent<Text>();
-            t.font = Font;
+            var t = r.gameObject.AddComponent<TextMeshProUGUI>();
+            bool bold = style == FontStyle.Bold || style == FontStyle.BoldAndItalic;
+            var f = bold ? Fuentes.TextoGrueso : style == FontStyle.Italic ? Fuentes.TextoCursiva : Fuentes.Texto;
+            if (f != null) t.font = f;
+            if (style == FontStyle.BoldAndItalic) t.fontStyle = FontStyles.Italic;
             t.text = text;
             t.fontSize = size;
             t.color = color ?? Ink;
-            t.alignment = align;
-            t.fontStyle = style;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            t.supportRichText = true;
+            t.alignment = Align(align);
+            t.textWrappingMode = TextWrappingModes.Normal;
+            t.overflowMode = TextOverflowModes.Overflow;
+            t.richText = true;
             t.raycastTarget = false;
             return t;
+        }
+
+        // Título en Fredoka (FUNDO CHILE, botones, encabezados de ventanas y cartas).
+        public static TextMeshProUGUI Title(Transform parent, string text, int size, Color? color = null, TextAnchor align = TextAnchor.MiddleLeft, bool heavy = false, string name = "titulo")
+        {
+            var t = Label(parent, text, size, color, align, FontStyle.Normal, name);
+            var f = heavy ? Fuentes.TituloGrueso : Fuentes.Titulo;
+            if (f != null) t.font = f;
+            return t;
+        }
+
+        public static TextAlignmentOptions Align(TextAnchor a)
+        {
+            switch (a)
+            {
+                case TextAnchor.UpperLeft: return TextAlignmentOptions.TopLeft;
+                case TextAnchor.UpperCenter: return TextAlignmentOptions.Top;
+                case TextAnchor.UpperRight: return TextAlignmentOptions.TopRight;
+                case TextAnchor.MiddleCenter: return TextAlignmentOptions.Center;
+                case TextAnchor.MiddleRight: return TextAlignmentOptions.Right;
+                case TextAnchor.LowerLeft: return TextAlignmentOptions.BottomLeft;
+                case TextAnchor.LowerCenter: return TextAlignmentOptions.Bottom;
+                case TextAnchor.LowerRight: return TextAlignmentOptions.BottomRight;
+                default: return TextAlignmentOptions.Left;
+            }
+        }
+
+        // Sombra suave detrás de un texto: una copia oscura un poco corrida. (El componente Shadow no
+        // funciona con TextMeshPro, y la sombra del shader se pierde en el build si ningún material la usa.)
+        public static TextMeshProUGUI TextShadow(TextMeshProUGUI t, Color color, Vector2 offset)
+        {
+            var copy = UnityEngine.Object.Instantiate(t, t.transform.parent);
+            copy.name = t.name + " sombra";
+            copy.transform.SetSiblingIndex(t.transform.GetSiblingIndex());
+            copy.color = color;
+            copy.rectTransform.anchoredPosition += offset;
+            return copy;
         }
 
         public enum Style { Primary, Secondary, Ghost, Blue, Danger, Gold }
@@ -144,7 +186,8 @@ namespace FundoChile.UI
                 sh.effectColor = Alpha(Color.black, 0.3f);
                 sh.effectDistance = new Vector2(0, -3);
             }
-            var t = Label(img.transform, text, size, fg, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var t = Title(img.transform, text, size, fg, TextAnchor.MiddleCenter);
+            t.textWrappingMode = TextWrappingModes.NoWrap;
             Stretch(t.rectTransform, 8, 2, 8, 2);
             if (onClick != null) b.onClick.AddListener(onClick);
             return b;
@@ -152,30 +195,40 @@ namespace FundoChile.UI
 
         public static void SetButtonText(Button b, string text)
         {
-            var t = b.GetComponentInChildren<Text>();
+            var t = b.GetComponentInChildren<TMP_Text>();
             if (t) t.text = text;
         }
 
-        public static InputField Input(Transform parent, string placeholder, int size = 20, int limit = 0)
+        public static TMP_InputField Input(Transform parent, string placeholder, int size = 20, int limit = 0)
         {
             var img = Panel(parent, Color.white, "campo", RoundSmall);
+            // se arma apagado: TMP_InputField se prepara al activarse y necesita sus partes ya puestas
+            img.gameObject.SetActive(false);
             var outline = img.gameObject.AddComponent<Outline>();
             outline.effectColor = Line;
             outline.effectDistance = new Vector2(1, -1);
-            var field = img.gameObject.AddComponent<InputField>();
-            var text = Label(img.transform, "", size, Ink);
-            Stretch(text.rectTransform, 12, 4, 12, 4);
-            text.supportRichText = false;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var ph = Label(img.transform, placeholder, size, Alpha(Muted, 0.8f), TextAnchor.MiddleLeft, FontStyle.Italic);
-            Stretch(ph.rectTransform, 12, 4, 12, 4);
+            var area = Rect("area", img.transform);
+            Stretch(area, 12, 4, 12, 4);
+            area.gameObject.AddComponent<RectMask2D>();
+            var ph = Label(area, placeholder, size, Alpha(Muted, 0.8f), TextAnchor.MiddleLeft, FontStyle.Italic, "pista");
+            Stretch(ph.rectTransform);
+            ph.textWrappingMode = TextWrappingModes.NoWrap;
+            var text = Label(area, "", size, Ink);
+            Stretch(text.rectTransform);
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.richText = false;
+            var field = img.gameObject.AddComponent<TMP_InputField>();
+            field.textViewport = area;
             field.textComponent = text;
             field.placeholder = ph;
+            field.richText = false;
+            field.caretWidth = 2;
             field.characterLimit = limit;
             field.targetGraphic = img;
             field.caretColor = Ink;
             field.customCaretColor = true;
             field.selectionColor = Alpha(Blue, 0.25f);
+            img.gameObject.SetActive(true);
             return field;
         }
 

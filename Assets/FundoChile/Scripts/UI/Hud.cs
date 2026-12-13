@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FundoChile.App;
 using FundoChile.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using static FundoChile.Core.BoardData;
@@ -18,15 +19,15 @@ namespace FundoChile.UI
         RectTransform root;
 
         // barra superior
-        Text roomText, moneyText;
+        TextMeshProUGUI roomText, moneyText;
         Image moneyDot;
 
         // panel lateral
         RectTransform panelContent, turnBox, tradeBox, playersBox, handBox, actionsRow;
         RectTransform logContent;
         ScrollRect logScroll;
-        InputField chatField;
-        Text autoText;
+        TMP_InputField chatField;
+        TextMeshProUGUI autoText;
         Image autoBar;
         int logCount = -1;
 
@@ -37,9 +38,9 @@ namespace FundoChile.UI
 
         // overlays
         RectTransform revealRoot, auctionRoot, modalRoot, winnerRoot, buyRoot;
-        Text auctionTimer, auctionBid, auctionLeader, auctionNote;
+        TextMeshProUGUI auctionTimer, auctionBid, auctionLeader, auctionNote;
         Image auctionBar;
-        InputField bidField;
+        TMP_InputField bidField;
         string auctionKey, buyKey;
 
         // ocupado mientras hay una tarjeta, un aviso o el cartel de turno en pantalla, o uno por aparecer
@@ -90,7 +91,7 @@ namespace FundoChile.UI
             HStack(bar, 16, 12, TextAnchor.MiddleLeft);
             bar.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(26, 26, 10, 10);
 
-            var brand = Label(bar.transform, "<color=#ffffff>FUNDO</color> <color=#ff6b5e>CHILE</color>", 32, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var brand = Title(bar.transform, "<color=#ffffff>FUNDO</color> <color=#ff6b5e>CHILE</color>", 32, Color.white, TextAnchor.MiddleLeft, heavy: true);
             Size(brand, 46, 46, 230, 230);
             var pill = Panel(bar.transform, new Color(1, 1, 1, 0.12f), "sala", RoundSmall);
             Size(pill, 40, 40, 150, 150);
@@ -115,7 +116,7 @@ namespace FundoChile.UI
             moneyText = Label(bar.transform, "", 30, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
             Size(moneyText, 46, 46, 200, 200);
             var exit = Button(bar.transform, "Salir", () => Confirm("¿Salir de la partida? Puedes volver entrando con el mismo nombre y el mismo código.", app.Exit), Style.Ghost, 18);
-            exit.GetComponentInChildren<Text>().color = Color.white;
+            exit.GetComponentInChildren<TMP_Text>().color = Color.white;
             Size(exit, 42, 42, 90, 90);
         }
 
@@ -352,14 +353,14 @@ namespace FundoChile.UI
 
         // Deja el texto en una sola línea: si no cabe, achica la letra (y como último recurso lo corta)
         // en vez de pasar a una segunda línea encima de la de abajo.
-        static void OneLine(Text t, float height, int size)
+        static void OneLine(TMP_Text t, float height, int size)
         {
             t.gameObject.AddComponent<LayoutElement>().preferredHeight = height;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap; // con Truncate abajo, dos líneas no caben: achica hasta caber en una
-            t.verticalOverflow = VerticalWrapMode.Truncate;
-            t.resizeTextForBestFit = true;
-            t.resizeTextMinSize = 13;
-            t.resizeTextMaxSize = size;
+            t.textWrappingMode = TextWrappingModes.NoWrap; // si no cabe en una línea, achica la letra
+            t.overflowMode = TextOverflowModes.Ellipsis;
+            t.enableAutoSizing = true;
+            t.fontSizeMin = 13;
+            t.fontSizeMax = size;
         }
 
         void BuildHand(GameState s, Player me)
@@ -400,7 +401,7 @@ namespace FundoChile.UI
             {
                 string text = l.k == "chat" ? $"<b><color={l.color ?? "#1d2433"}>{l.by}:</color></b> {Plain(l.m)}" : Plain(l.m);
                 var t = Label(logContent, text, 17, l.k == "turn" ? Blue : Ink, TextAnchor.MiddleLeft, l.k == "turn" ? FontStyle.Bold : FontStyle.Normal);
-                if (l.k == "chat") t.supportRichText = true;
+                t.richText = true;
             }
             Canvas.ForceUpdateCanvases();
             logScroll.verticalNormalizedPosition = 0;
@@ -557,7 +558,7 @@ namespace FundoChile.UI
             VStack(bg, 10, 0);
             var head = Panel(bg.transform, Hex("#a81f15"), "titulo", RoundSmall);
             Size(head, 50, 50);
-            var ht = Label(head.transform, (seller != null ? $"Remate de hipoteca de {seller.name}" : "Subasta por quiebra") + (au.queue.Count > 0 ? $"   ·   quedan {au.queue.Count} más" : ""), 22, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var ht = Title(head.transform, (seller != null ? $"Remate de hipoteca de {seller.name}" : "Subasta por quiebra") + (au.queue.Count > 0 ? $"   ·   quedan {au.queue.Count} más" : ""), 24, Color.white, TextAnchor.MiddleLeft);
             Stretch(ht.rectTransform, 18, 0, 18, 0);
 
             var body = Rect("cuerpo", bg.transform);
@@ -609,7 +610,7 @@ namespace FundoChile.UI
                     Size(b, 48, 48, 110, 110);
                 }
                 bidField = Input(row, "Otra", 18, 9);
-                bidField.contentType = InputField.ContentType.IntegerNumber;
+                bidField.contentType = TMP_InputField.ContentType.IntegerNumber;
                 Size(bidField, 48, 48, 100, 110);
                 Size(Button(row, "Ofrecer", () =>
                 {
@@ -699,7 +700,7 @@ namespace FundoChile.UI
             icon.preserveAspect = true;
             Size(icon, 92, 92, 92, 92);
             var txt = Label(row, mine ? "<b>¡Es tu turno!</b>" : $"Turno de <b><color={cur.color}>{cur.name}</color></b>", 46, Color.white, TextAnchor.MiddleLeft);
-            txt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            txt.textWrappingMode = TextWrappingModes.NoWrap;
             Size(txt, 92, 92, txt.preferredWidth + 10, txt.preferredWidth + 10);
             rt.gameObject.AddComponent<TurnBanner>().Setup(BannerSeconds);
             FundoChile.View.BoardView.Log("cartel: turno de " + cur.name);
@@ -727,7 +728,7 @@ namespace FundoChile.UI
 
             var back = Panel(cardRt, accent, "dorso", null, true);
             Stretch(back.rectTransform);
-            var bt = Label(back.transform, deck == "fortuna" ? "?" : deck == "cosas" ? "CL" : "$", 160, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var bt = Title(back.transform, deck == "fortuna" ? "?" : deck == "cosas" ? "CL" : "$", 160, Color.white, TextAnchor.MiddleCenter, heavy: true);
             Stretch(bt.rectTransform);
 
             var front = Panel(cardRt, Hex("#fffdf5"), "frente", null, true);
@@ -738,7 +739,7 @@ namespace FundoChile.UI
             band.rectTransform.pivot = new Vector2(0.5f, 1);
             band.rectTransform.sizeDelta = new Vector2(0, 64);
             band.rectTransform.anchoredPosition = Vector2.zero;
-            var tt = Label(band.transform, title, 30, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var tt = Title(band.transform, title, 32, Color.white, TextAnchor.MiddleCenter);
             Stretch(tt.rectTransform);
             var body = Rect("cuerpo", front.transform);
             Stretch(body, 30, 76, 30, 20);
@@ -776,7 +777,7 @@ namespace FundoChile.UI
             Place(win.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(width, height));
             VStack(win, 12, 24);
             var head = Row(win.transform, 10, 40);
-            var t = Label(head, title, 28, Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var t = Title(head, title, 30, Ink, TextAnchor.MiddleLeft);
             Size(t, 40, 40, 200, 200, 1);
             Size(Button(head, "Cerrar", CloseModal, Style.Secondary, 18), 40, 40, 100, 100);
             win.gameObject.AddComponent<PopUI>();

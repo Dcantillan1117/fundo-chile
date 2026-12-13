@@ -3,6 +3,7 @@ using System.Collections;
 using System.Linq;
 using FundoChile.App;
 using FundoChile.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using static FundoChile.UI.UIKit;
@@ -14,14 +15,14 @@ namespace FundoChile.UI
         GameApp app;
         Canvas main, top;
         RectTransform homeRoot, lobbyRoot, toastRoot, busyRoot;
-        Text toastText;
+        TextMeshProUGUI toastText;
         float toastUntil;
         public Hud Hud { get; private set; }
         public bool RevealBusy => Hud != null && Hud.RevealBusy;
 
-        InputField nameField, codeField;
+        TMP_InputField nameField, codeField;
         int botCount = 3;
-        Text botCountText;
+        TextMeshProUGUI botCountText;
         string lobbyKey;
 
         public void Init(GameApp a)
@@ -74,7 +75,7 @@ namespace FundoChile.UI
             VStack(card, 14, 36);
             Fit(card);
 
-            var title = Label(card.transform, "<color=#163f80>FUNDO</color> <color=#d52b1e>CHILE</color>", 64, Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var title = Title(card.transform, "<color=#163f80>FUNDO</color> <color=#d52b1e>CHILE</color>", 64, Ink, TextAnchor.MiddleLeft, heavy: true);
             Size(title, 90, 90);
             var sub = Label(card.transform, "Compra, arrienda y construye de Arica a Punta Arenas.\nJuega online con tus amigos usando un código de sala.", 21, Muted);
             Size(sub, 60, 60);
@@ -98,7 +99,7 @@ namespace FundoChile.UI
             Size(orRow, 26, 26);
             var joinRow = Row(card.transform, 10, 56);
             codeField = Input(joinRow, "CÓDIGO", 26, 4);
-            codeField.characterValidation = InputField.CharacterValidation.Alphanumeric;
+            codeField.characterValidation = TMP_InputField.CharacterValidation.Alphanumeric;
             codeField.onValueChanged.AddListener(v => { var up = v.ToUpperInvariant(); if (up != v) codeField.text = up; });
             Size(codeField, 56, 56, 160, 200, 1);
             var join = Button(joinRow, "Unirse", () =>
@@ -169,12 +170,12 @@ namespace FundoChile.UI
         // ---------- errores en los campos ----------
         // En vez de un aviso arriba, el campo se marca en rojo, muestra el error justo debajo,
         // se sacude un poco y queda listo para escribir. Se limpia apenas se escribe algo.
-        Text nameError, codeError;
+        TextMeshProUGUI nameError, codeError;
         Coroutine shaking;
         RectTransform shakingRect;
         Vector2 shakingBase;
 
-        Text FieldErrorLabel(Transform parent)
+        TextMeshProUGUI FieldErrorLabel(Transform parent)
         {
             var t = Label(parent, "", 16, RedDark, TextAnchor.UpperLeft, FontStyle.Bold, "error");
             Size(t, 20, 20);
@@ -182,7 +183,7 @@ namespace FundoChile.UI
             return t;
         }
 
-        void ShowFieldError(InputField field, Text error, string message, bool focus = true)
+        void ShowFieldError(TMP_InputField field, TextMeshProUGUI error, string message, bool focus = true)
         {
             if (field.TryGetComponent(out Outline ol))
             {
@@ -200,7 +201,7 @@ namespace FundoChile.UI
             shaking = StartCoroutine(Shake((RectTransform)field.transform));
         }
 
-        void ClearFieldError(InputField field, Text error)
+        void ClearFieldError(TMP_InputField field, TextMeshProUGUI error)
         {
             if (!error.gameObject.activeSelf) return;
             if (field.TryGetComponent(out Outline ol))
@@ -249,7 +250,7 @@ namespace FundoChile.UI
 
             bool practice = app.IsPractice;
             var head = Row(card.transform, 14, 70);
-            var codeLbl = Label(head, practice ? "Práctica" : "Sala <b>" + s.code + "</b>", practice ? 46 : 52, Blue, TextAnchor.MiddleLeft);
+            var codeLbl = Title(head, practice ? "Práctica" : "Sala <b>" + s.code + "</b>", practice ? 46 : 52, Blue, TextAnchor.MiddleLeft);
             Size(codeLbl, 70, 70, 300, 340, 1);
             if (!practice)
             {
