@@ -53,7 +53,7 @@ namespace FundoChile.UI
         // al salir de una partida: olvida tarjetas, avisos y carteles para que la próxima parta limpia
         public void ResetGame()
         {
-            shownCardKey = shownRentKey = bannerKey = auctionKey = buyKey = null;
+            shownCardKey = shownRentKey = bannerKey = auctionKey = buyKey = offerKey = null;
             bannerPending = false;
             revealUntil = 0;
             Clear(revealRoot);
@@ -294,6 +294,7 @@ namespace FundoChile.UI
             Clear(tradeBox);
             var t = s.trade;
             tradeBox.gameObject.SetActive(t != null);
+            NotifyOffer(t, me);
             if (t == null) return;
             var from = s.Get(t.from);
             var to = s.Get(t.to);
@@ -313,6 +314,26 @@ namespace FundoChile.UI
             {
                 Size(Button(tradeBox, "Retirar oferta", () => app.Act("rejectTrade"), Style.Ghost, 18), 40, 40);
             }
+        }
+
+        // Campanita cuando te llega una oferta o una contraoferta (una vez por oferta, no en cada refresco).
+        string offerKey;
+        AudioSource offerAudio;
+
+        void NotifyOffer(Trade t, Player me)
+        {
+            if (t == null || t.to != me.id) { offerKey = null; return; }
+            string key = $"{t.from}:{t.round}:{OfferText(t.give)}|{OfferText(t.get)}";
+            if (key == offerKey) return;
+            offerKey = key;
+            if (offerAudio == null)
+            {
+                offerAudio = gameObject.AddComponent<AudioSource>();
+                offerAudio.playOnAwake = false;
+                offerAudio.spatialBlend = 0;
+                offerAudio.clip = Resources.Load<AudioClip>("Sonidos/oferta"); // Resources/Sonidos/oferta.wav, 1 s
+            }
+            if (offerAudio.clip != null) offerAudio.PlayOneShot(offerAudio.clip, 0.6f);
         }
 
         static string OfferText(Offer o)
