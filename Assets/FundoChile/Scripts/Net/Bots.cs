@@ -52,6 +52,19 @@ namespace FundoChile.Net
                 double getValue = t.get.money + t.get.props.Sum(i => BoardData.SQUARES[i].Price * (OwnsOtherInGroup(s, t.to, i) ? 1.3 : 1.0));
                 bool accept = giveValue >= getValue * 1.15 && R.NextDouble() < 0.9;
                 if (accept) yield return new GameAction("acceptTrade") { playerId = t.to };
+                // si no está tan lejos, contraoferta: lo mismo pero pidiendo la diferencia en plata
+                var proposer = s.Get(t.from);
+                if (!accept && t.round < 2 && giveValue >= getValue * 0.7 && proposer != null)
+                {
+                    int extra = (int)Math.Ceiling((getValue * 1.2 - giveValue) / 10.0) * 10;
+                    if (extra > 0 && proposer.money >= t.give.money + extra)
+                        yield return new GameAction("counterTrade")
+                        {
+                            playerId = t.to,
+                            give = new Offer { money = t.get.money, props = t.get.props.ToList() },
+                            get = new Offer { money = t.give.money + extra, props = t.give.props.ToList() },
+                        };
+                }
                 yield return new GameAction("rejectTrade") { playerId = t.to };
                 yield break;
             }

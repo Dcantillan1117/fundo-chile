@@ -297,14 +297,17 @@ namespace FundoChile.UI
             if (t == null) return;
             var from = s.Get(t.from);
             var to = s.Get(t.to);
-            Title(tradeBox, $"{from?.name} le ofrece a {to?.name}", 22, Ink).gameObject.AddComponent<LayoutElement>().preferredHeight = 30;
+            Title(tradeBox, t.round > 0 ? $"{from?.name} le contraoferta a {to?.name}" : $"{from?.name} le ofrece a {to?.name}", 22, Ink).gameObject.AddComponent<LayoutElement>().preferredHeight = 30;
             Label(tradeBox, "<color=" + Paleta.Html(Paleta.Apagado) + ">Entrega:</color> " + OfferText(t.give), 18).gameObject.AddComponent<LayoutElement>().minHeight = 26;
             Label(tradeBox, "<color=" + Paleta.Html(Paleta.Apagado) + ">Pide:</color> " + OfferText(t.get), 18).gameObject.AddComponent<LayoutElement>().minHeight = 26;
             if (me.id == t.to)
             {
-                var row = Row(tradeBox, 10, 46);
-                Size(Button(row, "Aceptar", () => app.Act("acceptTrade"), Style.Primary, 19), 46, 46, 150, 150, 1);
-                Size(Button(row, "Rechazar", () => app.Act("rejectTrade"), Style.Secondary, 19), 46, 46, 150, 150, 1);
+                var row = Row(tradeBox, 8, 46);
+                Size(Button(row, "Aceptar", () => app.Act("acceptTrade"), Style.Primary, 18), 46, 46, 100, 100, 1);
+                var counter = Button(row, "Contraofertar", OpenCounter, Style.Blue, 18);
+                counter.interactable = t.round < MAX_COUNTERS;
+                Size(counter, 46, 46, 130, 130, 1);
+                Size(Button(row, "Rechazar", () => app.Act("rejectTrade"), Style.Secondary, 18), 46, 46, 100, 100, 1);
             }
             else if (me.id == t.from)
             {
@@ -863,6 +866,16 @@ namespace FundoChile.UI
             if (s.trade != null) { screens.Toast("Ya hay un intercambio pendiente."); return; }
             var win = ModalFrame("Proponer intercambio", 1100, 760);
             TradeView.Build(win, app, this);
+        }
+
+        // Responder la oferta recibida con otra: parte de la misma oferta al revés, para cambiar lo que haga falta.
+        public void OpenCounter()
+        {
+            var s = app.State;
+            var me = app.Me;
+            if (s?.trade == null || me == null || s.trade.to != me.id) return;
+            var win = ModalFrame("Contraofertar", 1100, 760);
+            TradeView.Build(win, app, this, s.trade);
         }
 
         public void Confirm(string question, System.Action yes)

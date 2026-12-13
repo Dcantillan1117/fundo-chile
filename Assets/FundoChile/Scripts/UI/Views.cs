@@ -243,17 +243,18 @@ namespace FundoChile.UI
     // Ventana para armar una propuesta de intercambio: algo de cada lado, nunca a cambio de nada.
     public static class TradeView
     {
-        public static void Build(RectTransform win, GameApp app, Hud hud)
+        // counter: la oferta recibida, para responderla con una contraoferta (parte de la misma oferta al revés)
+        public static void Build(RectTransform win, GameApp app, Hud hud, Trade counter = null)
         {
             var s = app.State;
             var me = app.Me;
-            var others = s.players.Where(p => p.id != me.id && !p.bankrupt).ToList();
+            var others = s.players.Where(p => p.id != me.id && !p.bankrupt && (counter == null || p.id == counter.from)).ToList();
             if (others.Count == 0) return;
             var to = others[0].id;
-            var give = new HashSet<int>();
-            var get = new HashSet<int>();
-            int giveMoney = 0, getMoney = 0;
-            bool forced = Engine.MustTradeNow(s, me);
+            var give = new HashSet<int>(counter != null ? counter.get.props : new List<int>());
+            var get = new HashSet<int>(counter != null ? counter.give.props : new List<int>());
+            int giveMoney = counter != null ? counter.get.money : 0, getMoney = counter != null ? counter.give.money : 0;
+            bool forced = counter == null && Engine.MustTradeNow(s, me);
 
             var body = Rect("cuerpo", win);
             VStack(body, 10, 0);
@@ -267,7 +268,10 @@ namespace FundoChile.UI
                 if (s == null || me == null) return;
                 if (forced) Label(body, "<b>Ronda de negocios:</b> propone algo que ayude a completar zonas. El otro jugador puede rechazarlo.", 18, Blue).gameObject.AddComponent<LayoutElement>().preferredHeight = 28;
 
+                if (counter != null)
+                    Label(body, $"Cambia lo que quieras de su oferta y envíala: le toca decidir a <b>{s.Get(to).name}</b>.", 18, Ink).gameObject.AddComponent<LayoutElement>().preferredHeight = 44;
                 var pick = Row(body, 8, 44);
+                pick.gameObject.SetActive(counter == null);
                 Label(pick, "Con:", 20, Ink, TextAnchor.MiddleLeft, FontStyle.Bold).gameObject.AddComponent<LayoutElement>().preferredWidth = 60;
                 foreach (var o in others)
                 {
@@ -286,11 +290,11 @@ namespace FundoChile.UI
                 var foot = Row(body, 12, 56);
                 var hint = Label(foot, ok ? "" : "Tiene que haber algo de ambos lados: no se vale pedir a cambio de nada.", 17, RedDark, TextAnchor.MiddleLeft, FontStyle.Italic);
                 Size(hint, 50, 50, 300, 300, 1);
-                var send = Button(foot, "Enviar propuesta", () =>
+                var send = Button(foot, counter != null ? "Enviar contraoferta" : "Enviar propuesta", () =>
                 {
-                    app.Act("proposeTrade", a =>
+                    app.Act(counter != null ? "counterTrade" : "proposeTrade", a =>
                     {
-                        a.to = to;
+                        if (counter == null) a.to = to;
                         a.give = new Offer { money = giveMoney, props = give.ToList() };
                         a.get = new Offer { money = getMoney, props = get.ToList() };
                     }, false, err => { if (err == null) hud.CloseModal(); });

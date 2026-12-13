@@ -786,6 +786,27 @@ namespace FundoChile.Core
                     Log(s, $"✅ {to.name} acepta el intercambio con {from.name}.");
                     return;
                 }
+                case "counterTrade":
+                {
+                    // quien recibe la oferta responde con otra: ahora él entrega (give) y pide (get),
+                    // y le toca decidir al que propuso primero
+                    RequirePlaying(s);
+                    var t = s.trade;
+                    if (t == null) Fail("No hay intercambio pendiente.");
+                    if (t.to != a.playerId) Fail("Esta oferta no es para ti.");
+                    if (t.round >= MAX_COUNTERS) Fail("Ya fueron demasiadas contraofertas: acepta o rechaza.");
+                    var p = s.Get(a.playerId);
+                    var other = s.Get(t.from);
+                    if (other == null || other.bankrupt) Fail("Ese jugador ya no está.");
+                    var give = CleanOffer(a.give);
+                    var get = CleanOffer(a.get);
+                    if (OfferEmpty(give) || OfferEmpty(get)) Fail("Un intercambio necesita algo de ambos lados: no se vale pedir a cambio de nada.");
+                    ValidateOffer(s, p, give);
+                    ValidateOffer(s, other, get);
+                    s.trade = new Trade { from = p.id, to = other.id, give = give, get = get, round = t.round + 1 };
+                    Log(s, $"🔁 {p.name} le hace una contraoferta a {other.name}.");
+                    return;
+                }
                 case "rejectTrade":
                 {
                     var t = s.trade;

@@ -86,6 +86,27 @@ static class Program
         var r = Engine.Reduce(s, new GameAction("proposeTrade") { playerId = a, to = b, give = new Offer(), get = new Offer { props = new List<int> { 39 } } });
         Check(r.Error != null && r.Error.Contains("ambos lados"), "intercambio vacío");
 
+        // contraoferta: b responde pidiendo más plata; a la acepta y se cumple la nueva
+        s = NewGame(2);
+        a = s.players[0].id; b = s.players[1].id;
+        s.props[1] = new Prop { owner = a };
+        s.props[39] = new Prop { owner = b };
+        s = Apply(s, new GameAction("proposeTrade") { playerId = a, to = b, give = new Offer { props = new List<int> { 1 } }, get = new Offer { props = new List<int> { 39 } } });
+        Check(Engine.Reduce(s, new GameAction("counterTrade") { playerId = a, give = new Offer { money = 10 }, get = new Offer { money = 10 } }).Error == "Esta oferta no es para ti.", "solo quien recibe contraoferta");
+        s = Apply(s, new GameAction("counterTrade") { playerId = b, give = new Offer { props = new List<int> { 39 } }, get = new Offer { props = new List<int> { 1 }, money = 300 } });
+        Check(s.trade != null && s.trade.from == b && s.trade.to == a && s.trade.round == 1 && s.trade.get.money == 300, "contraoferta cambia de lado");
+        int ma = s.Get(a).money, mb = s.Get(b).money;
+        s = Apply(s, new GameAction("acceptTrade") { playerId = a });
+        Check(s.trade == null && s.props[39].owner == a && s.props[1].owner == b && s.Get(a).money == ma - 300 && s.Get(b).money == mb + 300, "aceptar la contraoferta");
+        s.props[1].owner = a; s.props[39].owner = b;
+        s = Apply(s, new GameAction("proposeTrade") { playerId = a, to = b, give = new Offer { props = new List<int> { 1 } }, get = new Offer { props = new List<int> { 39 } } });
+        for (int k = 0; k < BoardData.MAX_COUNTERS; k++)
+        {
+            var who = s.trade.to;
+            s = Apply(s, new GameAction("counterTrade") { playerId = who, give = new Offer { props = new List<int> { who == a ? 1 : 39 } }, get = new Offer { props = new List<int> { who == a ? 39 : 1 } } });
+        }
+        Check(Engine.Reduce(s, new GameAction("counterTrade") { playerId = s.trade.to, give = new Offer { money = 10 }, get = new Offer { money = 10 } }).Error.Contains("demasiadas"), "límite de contraofertas");
+
         s = NewGame(3);
         a = s.players[0].id; b = s.players[1].id; string c = s.players[2].id;
         s.props[1] = new Prop { owner = a };

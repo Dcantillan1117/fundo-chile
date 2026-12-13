@@ -46,6 +46,7 @@ namespace FundoChile.Core
     public class Trade
     {
         public string from, to;
+        public int round; // 0 = propuesta original; 1, 2... = contraofertas
         public Offer give = new Offer();
         public Offer get = new Offer();
     }
