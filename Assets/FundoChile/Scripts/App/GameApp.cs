@@ -24,6 +24,7 @@ namespace FundoChile.App
         public BoardView Board { get; private set; }
         public CameraRig Cam { get; private set; }
         public Screens Screens { get; private set; }
+        public MusicaMenu Music { get; private set; }
         public bool IsPractice => Backend == Practice;
         public static bool AutoPlay { get; private set; }
 
@@ -47,6 +48,7 @@ namespace FundoChile.App
             I = this;
             Application.targetFrameRate = 120;
             Application.runInBackground = true;
+            Ajustes.AplicarAlIniciar(); // modo de pantalla y resolución guardados (la primera vez, la del monitor)
             // prueba: FundoChile.exe -fcautoplay -> en la práctica la máquina también juega por ti, más rápido
             AutoPlay = Array.IndexOf(Environment.GetCommandLineArgs(), "-fcautoplay") >= 0;
             MyId = AutoPlay ? "bot-" + Ids.NewPlayerId() : Ids.NewPlayerId();
@@ -76,6 +78,7 @@ namespace FundoChile.App
             UIKit.EnsureEventSystem();
             Screens = gameObject.AddComponent<Screens>();
             Screens.Init(this);
+            Music = gameObject.AddComponent<MusicaMenu>();
             AutoShot.MaybeStart(this);
             Vitrina.MaybeStart(this);
         }

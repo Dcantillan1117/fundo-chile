@@ -257,7 +257,7 @@ namespace FundoChile.View
             if (rollClip == null) return;
             audioSrc.Stop();
             audioSrc.clip = rollClip;
-            audioSrc.volume = ROLL_VOLUME * Random.Range(0.9f, 1f);
+            audioSrc.volume = ROLL_VOLUME * Random.Range(0.9f, 1f) * FundoChile.App.Ajustes.Sonidos;
             audioSrc.pitch = Random.Range(0.97f, 1.03f); // cada tirada suena un poco distinta
             audioSrc.PlayDelayed(Mathf.Max(0, hitAt - LEAD));
         }

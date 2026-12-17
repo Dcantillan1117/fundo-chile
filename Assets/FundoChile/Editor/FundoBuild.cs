@@ -31,8 +31,10 @@ namespace FundoChile.EditorTools
             PlayerSettings.companyName = "Fundo Chile";
             PlayerSettings.productName = "Fundo Chile";
             PlayerSettings.runInBackground = true;
-            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
-            PlayerSettings.defaultScreenWidth = 1600;
+            // parte sin bordes a la resolución del monitor; después manda lo que el jugador elija en Opciones (App/Ajustes.cs)
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            PlayerSettings.defaultIsNativeResolution = true;
+            PlayerSettings.defaultScreenWidth = 1600; // tamaño de la ventana si se elige En ventana sin resolución guardada
             PlayerSettings.defaultScreenHeight = 900;
             PlayerSettings.resizableWindow = true;
             PlayerSettings.visibleInBackground = true;

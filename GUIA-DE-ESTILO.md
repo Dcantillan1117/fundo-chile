@@ -16,7 +16,7 @@ Un **fundo chileno** convertido en juego de mesa: cremas y papeles de campo, tie
 | Colores dentro de un texto | `Paleta.Html(color)` | `$"<color={Paleta.Html(Paleta.Azul)}>FUNDO</color>"` |
 | Colores de zonas y de jugadores | `Assets/FundoChile/Scripts/Core/BoardData.cs` | `GROUPS[..].Color` y `COLORS`. Se quedan en Core porque también los usa el servidor. |
 | Letras | `Assets/FundoChile/Scripts/UI/Fuentes.cs` | `Fuentes.Titulo`, `Fuentes.Texto`… |
-| Botones, paneles, campos, textos | `Assets/FundoChile/Scripts/UI/UIKit.cs` | `UIKit.Button`, `UIKit.Panel`, `UIKit.PaperPanel`, `UIKit.Title`, `UIKit.Label`, `UIKit.Input`, `UIKit.Icon` |
+| Botones, paneles, campos, textos | `Assets/FundoChile/Scripts/UI/UIKit.cs` | `UIKit.Button`, `UIKit.Panel`, `UIKit.PaperPanel`, `UIKit.Title`, `UIKit.Label`, `UIKit.Input`, `UIKit.Icon`, `UIKit.Slider`, `UIKit.Selector` |
 | Textos y piezas del tablero 3D | `Assets/FundoChile/Scripts/View/Kit.cs` | `Kit.Title3D`, `Kit.Text3D`, `Kit.Mat(color)` |
 | Fichas, casas y edificio | `View/TokenFactory.cs`, `View/BuildingFactory.cs` | `TokenFactory.Build(ficha, color, padre)`, `BuildingFactory.Make(padre, casas)` |
 
@@ -36,7 +36,7 @@ Un **fundo chileno** convertido en juego de mesa: cremas y papeles de campo, tie
 Los nombres y valores exactos están en `Paleta.cs`. Las familias son:
 
 - **Chile:** `Rojo` y `Azul` son la marca. `Rojo` es la acción principal (Comprar, Tirar dados), Fortuna, SALIDA y los dobles. `Azul` es la segunda acción, Cosas de Chile y "lo tuyo" (el "(tú)" del panel). Cada uno tiene su `…Oscuro` para el botón presionado. `RojoClaro` existe solo para que CHILE se lea sobre la barra oscura de arriba.
-- **Fundo:** `Oro` destaca (jugar contra la máquina, la tarjeta elegida). `Crema` es el fondo de todo lo que flota: ventanas, paneles y cartas. `Papel` es para las notas dentro de un panel y `Arena` para los botones secundarios.
+- **Fundo:** `Oro` destaca (jugar contra la máquina, la tarjeta elegida). `Crema` es el fondo de todo lo que flota: ventanas, paneles y cartas. `Papel` es para las notas dentro de un panel y `Arena` para los botones secundarios. `RielBarra` es la parte sin llenar de las barras de volumen.
 - **Texto:** `Tinta` para el texto principal y `Apagado` para el secundario. `Blanco` va solo sobre fondos oscuros o de color.
 - **Estados:** verdes para éxito y casas. `AvisoFondo` con `RojoOscuro` para deudas y Rendirse. `InfoFondo` con `Azul` para avisos neutros.
 - **Tablero 3D:** madera, paño, casillas y las piezas de cada esquina.
@@ -148,6 +148,15 @@ Todos se hacen con `UIKit.Button(padre, texto, acción, estilo, tamaño)`, con l
 | `Ghost` | transparente | `Tinta` | `Tinta` al 8 % | Acciones discretas |
 
 Al pasar el mouse, el fondo se aclara un 12 % hacia blanco. Un botón desactivado queda al 40 %.
+
+## Barras y selectores
+
+Se usan en la ventana de Opciones (`UI/Opciones.cs`), que se abre con el botón Opciones del inicio, de la sala de espera y de la barra de la partida.
+
+- **Barra de volumen** (`UIKit.Slider(padre, valor, alCambiar)`): riel `riel-barra` de 12 px con las puntas redondas, relleno `azul` y manija `azul` de 28 px con la sombra de los botones. Al pasar el mouse la manija se aclara y al arrastrarla pasa a `azul-oscuro`. A la derecha va el valor en Nunito Bold 18 (`80 %`).
+- **Selector** (`UIKit.Selector(padre, anterior, siguiente)`): para elegir de una lista corta (modo de pantalla, resolución). Dos botones secundarios de 44 × 44 con `<` y `>`, y entre ellos el valor elegido en Nunito Bold 18 sobre una nota `papel`.
+- Cada fila lleva el nombre a la izquierda en Nunito Bold 18 `apagado`, de 130 px de ancho, para que los controles queden alineados.
+- Lo que cambia algo grande (la pantalla) espera a que se apriete **Aplicar** (`Primary`, desactivado mientras no haya cambios). El volumen cambia al tiro mientras se arrastra.
 
 ## Papel, casillas, íconos y cartas
 

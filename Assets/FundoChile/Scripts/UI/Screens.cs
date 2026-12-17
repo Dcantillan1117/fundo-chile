@@ -14,7 +14,7 @@ namespace FundoChile.UI
     {
         GameApp app;
         Canvas main, top;
-        RectTransform homeRoot, lobbyRoot, toastRoot, busyRoot;
+        RectTransform homeRoot, lobbyRoot, toastRoot, busyRoot, optionsRoot;
         TextMeshProUGUI toastText;
         float toastUntil;
         public Hud Hud { get; private set; }
@@ -41,6 +41,7 @@ namespace FundoChile.UI
             Hud.Init(app, this, hudRoot);
             hudRoot.gameObject.SetActive(false);
 
+            optionsRoot = Stretch(Rect("opciones", top.transform)); // debajo de los avisos, para ver el de Aplicar
             BuildToast();
             Show();
             // "A Osito & Seon Production", encima de todo; al terminar la cámara baja desde el cielo y entra el menú
@@ -59,6 +60,7 @@ namespace FundoChile.UI
             lobbyRoot.gameObject.SetActive(lobby);
             Hud.gameObject.SetActive(game);
             app.Cam.idleOrbit = !game;
+            if (app.Music != null) app.Music.EnMenu = !game; // la música suena en el inicio y la sala de espera
             if (lobby) RefreshLobby();
             if (game) Hud.Refresh();
         }
@@ -137,9 +139,21 @@ namespace FundoChile.UI
                 Size(mode, 40, 40);
             }
 
+            OptionsButton(homeRoot);
+
             var help = Label(homeRoot, "Clic derecho + arrastrar: girar la cámara  ·  Rueda: acercar  ·  Espacio: vista inicial", 18, Alpha(Color.white, 0.85f), TextAnchor.LowerRight);
             Place(help.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-30, 24), new Vector2(1000, 30));
         }
+
+        // Botón Opciones arriba a la derecha (inicio y sala de espera; en la partida va en la barra de arriba).
+        void OptionsButton(RectTransform parent)
+        {
+            var b = Button(parent, "Opciones", OpenOptions, Style.Secondary, 18);
+            Place((RectTransform)b.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-30, -24), new Vector2(150, 48));
+        }
+
+        public void OpenOptions() => Opciones.Abrir(optionsRoot, this);
+        public void CloseOptions() => Opciones.Cerrar(optionsRoot);
 
         void SetBots(int n)
         {
@@ -327,6 +341,7 @@ namespace FundoChile.UI
                 app.Exit();
             }, Style.Ghost, 20);
             Size(leave, 60, 60, 120, 120);
+            OptionsButton(lobbyRoot);
         }
 
         // ---------- avisos ----------
@@ -363,6 +378,7 @@ namespace FundoChile.UI
         void Update()
         {
             if (toastRoot.gameObject.activeSelf && Time.unscaledTime > toastUntil) toastRoot.gameObject.SetActive(false);
+            if (UnityEngine.Input.GetKeyDown(KeyCode.Escape) && Opciones.Abierta(optionsRoot)) Opciones.Cerrar(optionsRoot);
             if (UnityEngine.Input.GetKeyDown(KeyCode.Return) && homeRoot.gameObject.activeSelf && codeField.isFocused && CheckName(out var n) & CheckCode(focus: !string.IsNullOrWhiteSpace(nameField.text)))
                 app.JoinRoom(codeField.text, n);
         }

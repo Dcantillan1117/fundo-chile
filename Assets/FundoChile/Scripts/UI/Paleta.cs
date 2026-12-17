@@ -46,6 +46,8 @@ namespace FundoChile.UI
         public static readonly Color BarraFondo = H("#ece3cc");
         /// <summary>Bordes finos de campos y tarjetas.</summary>
         public static readonly Color Linea = H("#e3dac3");
+        /// <summary>Parte sin llenar de las barras de volumen en Opciones (el relleno y la manija van en Azul).</summary>
+        public static readonly Color RielBarra = H("#c4b590");
         /// <summary>Jugador de turno en el panel y tarjeta elegida en un intercambio.</summary>
         public static readonly Color Seleccion = H("#fff1c4");
         /// <summary>Caja del turno cuando es el tuyo.</summary>

@@ -351,7 +351,71 @@ namespace FundoChile.UI
             return field;
         }
 
-        public static LayoutElement Size(Component c, float minH = -1, float prefH = -1, float minW = -1, float prefW = -1, float flexW = -1, float flexH = -1)
+        // Barra para elegir un valor de 0 a 1 (volumen): riel RielBarra, relleno azul y manija azul con sombra de botón.
+        public static Slider Slider(Transform parent, float value, UnityAction<float> onChange, string name = "barra")
+        {
+            const float knob = 28, rail = 12;
+            var root = Rect(name, parent);
+            var track = Panel(root, Paleta.RielBarra, "riel", Circle);
+            track.pixelsPerUnitMultiplier = 64f / rail; // puntas redondas: el círculo de 64 px queda del alto del riel
+            Place(track.rectTransform, new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(0, rail));
+            track.rectTransform.anchorMax = new Vector2(1, 0.5f);
+            var fillArea = Rect("relleno", root);
+            Place(fillArea, new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(0, rail));
+            fillArea.anchorMax = new Vector2(1, 0.5f);
+            var fill = Panel(fillArea, Blue, "azul", Circle);
+            fill.pixelsPerUnitMultiplier = 64f / rail;
+            fill.rectTransform.sizeDelta = Vector2.zero;
+            // la manija recorre el riel sin salirse: su área queda media manija adentro de cada lado
+            var handleArea = Rect("recorrido", root);
+            Place(handleArea, new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-knob, knob));
+            handleArea.anchorMax = new Vector2(1, 0.5f);
+            var handle = Panel(handleArea, Color.white, "manija", Circle); // el azul lo pone el tinte del Slider
+            handle.rectTransform.sizeDelta = new Vector2(knob, 0);
+            var sh = handle.gameObject.AddComponent<Shadow>();
+            sh.effectColor = Alpha(Color.black, 0.3f);
+            sh.effectDistance = new Vector2(0, -3);
+
+            var s = root.gameObject.AddComponent<Slider>();
+            s.fillRect = fill.rectTransform;
+            s.handleRect = handle.rectTransform;
+            s.targetGraphic = handle;
+            s.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
+            var cb = s.colors;
+            cb.normalColor = Blue;
+            cb.highlightedColor = Color.Lerp(Blue, Color.white, 0.12f); // mismo aclarado que los botones
+            cb.pressedColor = BlueDark;
+            cb.selectedColor = Blue;
+            cb.disabledColor = Alpha(Blue, 0.4f);
+            cb.fadeDuration = 0.08f;
+            s.colors = cb;
+            s.minValue = 0;
+            s.maxValue = 1;
+            s.SetValueWithoutNotify(value);
+            if (onChange != null) s.onValueChanged.AddListener(onChange);
+            return s;
+        }
+
+        // Selector de una lista corta: flecha, el valor elegido sobre una nota de papel, flecha.
+        // Devuelve el texto del valor para cambiarlo desde afuera.
+        public static TextMeshProUGUI Selector(Transform parent, UnityAction prev, UnityAction next, int size = 18)
+        {
+            var row = Rect("selector", parent);
+            HStack(row, 6, 0);
+            var back = Button(row, "<", prev, Style.Secondary, 22);
+            back.GetComponentInChildren<TMP_Text>().richText = false;
+            Size(back, 44, 44, 44, 44);
+            var note = Panel(row, Paper, "valor", RoundSmall);
+            Size(note, 44, 44, 120, 200, 1);
+            var value = Label(note.transform, "", size, Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Stretch(value.rectTransform, 8, 0, 8, 0);
+            var fwd = Button(row, ">", next, Style.Secondary, 22);
+            fwd.GetComponentInChildren<TMP_Text>().richText = false;
+            Size(fwd, 44, 44, 44, 44);
+            return value;
+        }
+
+        public static LayoutElement Size(Component c,float minH = -1, float prefH = -1, float minW = -1, float prefW = -1, float flexW = -1, float flexH = -1)
         {
             var le = c.TryGetComponent(out LayoutElement found) ? found : c.gameObject.AddComponent<LayoutElement>();
             if (minH >= 0) le.minHeight = minH;

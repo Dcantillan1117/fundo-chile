@@ -115,6 +115,8 @@ namespace FundoChile.UI
             moneyDot = Dot(bar.transform, Color.white, 30);
             moneyText = Label(bar.transform, "", 30, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
             Size(moneyText, 46, 46, 200, 200);
+            var options = Button(bar.transform, "Opciones", screens.OpenOptions, Style.Secondary, 17);
+            Size(options, 42, 42, 120, 120);
             var exit = Button(bar.transform, "Salir", () => Confirm("¿Salir de la partida? Puedes volver entrando con el mismo nombre y el mismo código.", app.Exit), Style.Ghost, 18);
             exit.GetComponentInChildren<TMP_Text>().color = Color.white;
             Size(exit, 42, 42, 90, 90);
@@ -333,7 +335,7 @@ namespace FundoChile.UI
                 offerAudio.spatialBlend = 0;
                 offerAudio.clip = Resources.Load<AudioClip>("Sonidos/oferta"); // Resources/Sonidos/oferta.wav, 1 s
             }
-            if (offerAudio.clip != null) offerAudio.PlayOneShot(offerAudio.clip, 0.6f);
+            if (offerAudio.clip != null) offerAudio.PlayOneShot(offerAudio.clip, 0.6f * Ajustes.Sonidos);
         }
 
         static string OfferText(Offer o)

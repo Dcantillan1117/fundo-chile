@@ -32,6 +32,8 @@ namespace FundoChile.App
             while (FundoChile.UI.Intro.Playing) yield return null;
             yield return new WaitForSeconds(1f);
             yield return Shot("01-inicio");
+            app.Screens.OpenOptions(); yield return Pause(); yield return Shot("01b-opciones");
+            app.Screens.CloseOptions();
             app.PlayPractice("Prueba", 3);
             yield return new WaitForSeconds(1.5f);
             yield return Shot("02-sala");
